@@ -52,6 +52,23 @@
   .tools .btn { margin-top:0; font-size:15px; padding:13px 8px; }
   .mode-on { background:#2fe08a !important; color:#06351d !important; font-weight:700; }
   .foot { text-align:center; color:#5f7196; font-size:12px; margin-top:18px; line-height:1.7; }
+  .cat { background:#131f38; border-radius:20px; padding:14px 16px; margin-top:14px; }
+  .cat-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .cat-head b { font-size:16px; }
+  .cat-head button { background:#1d2c4d; color:#dbe6ff; border:none; border-radius:999px;
+                     padding:7px 14px; font-size:13px; cursor:pointer; }
+  .letters { display:grid; grid-template-columns:repeat(7,1fr); gap:7px; }
+  .letters button { background:#1a2947; color:#dbe6ff; border:2px solid transparent; border-radius:12px;
+                    padding:10px 0; font-size:16px; font-weight:700; cursor:pointer; }
+  .letters button.sel { background:#e85d7d; color:#2b0a14; border-color:#ffb3c2; }
+  .letters button.empty { opacity:.32; }
+  .cat-types { display:none; gap:10px; margin-top:12px; }
+  .cat-types.show { display:flex; }
+  .cat-types button { flex:1; border:none; cursor:pointer; border-radius:999px; padding:13px 8px;
+                      font-size:16px; font-weight:700; background:#274069; color:#dbe6ff; }
+  .cat-types button:disabled { opacity:.35; cursor:default; }
+  .cat-types button.sel { background:#2fe08a; color:#06351d; }
+  .cat-hint { color:#93a4c4; font-size:13px; margin-top:10px; text-align:center; }
 </style>
 </head>
 <body>
@@ -63,6 +80,16 @@
     <div class="stat"><b id="stCorrect">0</b><span>答对</span></div>
     <div class="stat"><b id="stRate">—</b><span>正确率</span></div>
     <div class="stat"><b id="stStreak">0</b><span>连对</span></div>
+  </div>
+
+  <div class="cat">
+    <div class="cat-head"><b>分类练习</b><button id="allBtn" type="button">全部随机</button></div>
+    <div class="letters" id="letters"></div>
+    <div class="cat-types" id="catTypes">
+      <button id="catWordBtn" type="button">单词</button>
+      <button id="catPhraseBtn" type="button">短语</button>
+    </div>
+    <div class="cat-hint" id="catHint">先选一个字母，再选单词或短语</div>
   </div>
 
   <div class="card">
@@ -104,8 +131,15 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { S = null; }
 if (!S || !Array.isArray(S.deck) || S.deck.length !== WORDS.length) {
   S = { deck: shuffle(WORDS.map((_,i)=>i)), pos:0, answered:0, correct:0, streak:0,
-        wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0 };
+        wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0,
+        catLetter:"", catType:"", catDeck:[], catPos:0 };
 }
+if (!("catLetter" in S)) { S.catLetter=""; S.catType=""; S.catDeck=[]; S.catPos=0; }
+let pendingLetter = S.catLetter || "";
+// 词池顺序：0-1749 单词(ability-zoom)，1750-2014 短语，2015-2102 不规则动词(算单词)
+function typeOf(i){ return (i>=1750 && i<2015) ? "phrase" : "word"; }
+function initialOf(i){ const m=WORDS[i][1].match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ""; }
+function catPool(letter,type){ return WORDS.map((_,i)=>i).filter(i=>initialOf(i)===letter && typeOf(i)===type); }
 let cur = null, locked = false, lastAnswer = "";
 
 const $ = id => document.getElementById(id);
@@ -123,6 +157,16 @@ function isCorrect(input, idx){
   return segments(WORDS[idx][2]).some(seg => a===seg || (a.length>=2 && seg.includes(a)) || (seg.length>=2 && a.includes(seg)));
 }
 function currentIdx(){
+  if (S.mode==="cat"){
+    const pool=catPool(S.catLetter,S.catType);
+    if (!pool.length){ S.mode="all"; }
+    else {
+      if (!Array.isArray(S.catDeck) || S.catDeck.length!==pool.length || S.catPos>=S.catDeck.length){
+        S.catDeck=shuffle([...pool]); S.catPos=0;
+      }
+      return S.catDeck[S.catPos];
+    }
+  }
   if (S.mode==="wrong"){
     if (!S.wrong.length){ S.mode="all"; }
     else {
@@ -138,9 +182,18 @@ function render(){
   const [page, word] = WORDS[cur];
   $("word").textContent = word;
   $("pagePill").textContent = "词汇表第 " + page + " 页";
-  const total = S.mode==="wrong" ? S.wrong.length : WORDS.length;
-  const done  = S.mode==="wrong" ? Math.min(S.wrongPos+1,total) : S.pos+1;
-  $("poolInfo").textContent = (S.mode==="wrong" ? "只考错词 · " : "词池 " + WORDS.length + " 个词 · ") + "本轮 " + done + "/" + total;
+  let total, done, label;
+  if (S.mode==="cat"){
+    total = catPool(S.catLetter,S.catType).length;
+    done = Math.min(S.catPos+1,total);
+    label = "分类练习 · " + S.catLetter + " · " + (S.catType==="phrase" ? "短语" : "单词") + " · ";
+  } else if (S.mode==="wrong"){
+    total = S.wrong.length; done = Math.min(S.wrongPos+1,total); label = "只考错词 · ";
+  } else {
+    total = WORDS.length; done = S.pos+1; label = "词池 " + WORDS.length + " 个词 · ";
+  }
+  $("poolInfo").textContent = label + "本轮 " + done + "/" + total;
+  renderCatPanel();
   $("input").value=""; $("input").disabled=false;
   const sb=$("submitBtn"); sb.textContent="提交，判对错"; sb.classList.remove("correct"); sb.style.display=""; sb.disabled=false;
   $("unknownBtn").style.display="";
@@ -161,7 +214,39 @@ function render(){
 }
 function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function advance(){
-  if (S.mode==="wrong"){ S.wrongPos++; } else { S.pos++; }
+  if (S.mode==="wrong"){ S.wrongPos++; }
+  else if (S.mode==="cat"){ S.catPos++; }
+  else { S.pos++; }
+  render();
+}
+function renderCatPanel(){
+  document.querySelectorAll("#letters button").forEach(b=>{
+    b.classList.toggle("sel", b.dataset.letter===pendingLetter);
+  });
+  const types=$("catTypes"), hint=$("catHint");
+  if (pendingLetter){
+    const nw=catPool(pendingLetter,"word").length;
+    const np=catPool(pendingLetter,"phrase").length;
+    types.classList.add("show");
+    const wb=$("catWordBtn"), pb=$("catPhraseBtn");
+    wb.textContent="单词（"+nw+" 个）"; wb.disabled=!nw;
+    pb.textContent="短语（"+np+" 个）"; pb.disabled=!np;
+    wb.classList.toggle("sel", S.mode==="cat" && S.catLetter===pendingLetter && S.catType==="word");
+    pb.classList.toggle("sel", S.mode==="cat" && S.catLetter===pendingLetter && S.catType==="phrase");
+    hint.textContent = (S.mode==="cat" && S.catLetter===pendingLetter)
+      ? "正在练 "+pendingLetter+" 的"+(S.catType==="phrase"?"短语":"单词")+"，点别的字母或类型可切换"
+      : "选了 "+pendingLetter+"，再选单词还是短语";
+  } else {
+    types.classList.remove("show");
+    hint.textContent="先选一个字母，再选单词或短语";
+  }
+}
+function startCat(type){
+  if (!pendingLetter) return;
+  const pool=catPool(pendingLetter,type);
+  if (!pool.length) return;
+  S.mode="cat"; S.catLetter=pendingLetter; S.catType=type;
+  S.catDeck=shuffle([...pool]); S.catPos=0;
   render();
 }
 function showCorrectThenNext(label){
@@ -228,7 +313,9 @@ $("resetBtn").addEventListener("click", ()=>{
   if (!confirm("确定重置吗？已答进度、错词本和记住的说法都会清掉。")) return;
   localStorage.removeItem(KEY);
   S={ deck:shuffle(WORDS.map((_,i)=>i)), pos:0, answered:0, correct:0, streak:0,
-      wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0 };
+      wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0,
+      catLetter:"", catType:"", catDeck:[], catPos:0 };
+  pendingLetter="";
   render();
 });
 $("wrongHead").addEventListener("click", ()=>{
@@ -242,6 +329,16 @@ $("speakBtn").addEventListener("click", ()=>{
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 });
+$("letters").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(L=>{
+  const empty = !catPool(L,"word").length && !catPool(L,"phrase").length;
+  return '<button type="button" data-letter="'+L+'"'+(empty?' class="empty"':'')+'>'+L+'</button>';
+}).join("");
+document.querySelectorAll("#letters button").forEach(b=>{
+  b.addEventListener("click", ()=>{ pendingLetter=b.dataset.letter; renderCatPanel(); });
+});
+$("catWordBtn").addEventListener("click", ()=>startCat("word"));
+$("catPhraseBtn").addEventListener("click", ()=>startCat("phrase"));
+$("allBtn").addEventListener("click", ()=>{ S.mode="all"; render(); });
 render();
 </script>
 </body>
