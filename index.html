@@ -1,344 +1,478 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jensoo · 词汇表测验</title>
+<title>词汇表测验</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-         background:#0d1526; color:#eef2fb; min-height:100dvh; }
+  :root{
+    --bg:#0b1220; --card:#131f38; --card2:#1a2947; --card3:#1d2c4d;
+    --text:#eef3ff; --muted:#93a4c4; --accent:#e85d7d; --accent-text:#2b0a14;
+    --green:#2fe08a; --green-text:#06351d; --blue:#274069; --input:#16233d;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#f2f5fb; --card:#ffffff; --card2:#e9eef8; --card3:#dfe7f5;
+      --text:#16233d; --muted:#5f7196; --accent:#e85d7d; --accent-text:#ffffff;
+      --green:#16b364; --green-text:#ffffff; --blue:#d7e2f5; --input:#ffffff;
+    }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
   .wrap { max-width:560px; margin:0 auto; padding:18px 16px 40px; }
-  h1 { text-align:center; font-size:22px; margin:6px 0 4px; letter-spacing:.5px; }
-  .sub { text-align:center; color:#93a4c4; font-size:13px; margin-bottom:14px; }
-  .stats { display:flex; gap:8px; justify-content:space-between; margin-bottom:12px; }
-  .stat { flex:1; background:#16223d; border-radius:14px; padding:8px 4px; text-align:center; }
-  .stat b { display:block; font-size:18px; }
-  .stat span { font-size:11px; color:#93a4c4; }
-  .card { position:relative; background:#131f38; border-radius:26px; padding:26px 18px 20px; margin-top:18px; }
-  .banner { position:absolute; top:-16px; left:50%; transform:translateX(-50%) scale(.8); opacity:0;
-            background:#2fe08a; color:#06351d; font-weight:700; padding:7px 22px; border-radius:999px;
-            transition:all .15s ease; pointer-events:none; white-space:nowrap; z-index:2; }
-  .banner.show { opacity:1; transform:translateX(-50%) scale(1); }
-  .banner.bad { background:#ff7a90; color:#4d0a18; }
-  .meta { display:flex; gap:8px; justify-content:center; margin-bottom:10px; }
-  .pill { background:#1d2c4d; color:#a9badd; border:none; border-radius:999px; padding:6px 14px; font-size:13px; }
-  button.pill { cursor:pointer; color:#dbe6ff; }
-  .word { text-align:center; font-size:clamp(34px,10vw,56px); font-weight:800; line-height:1.15;
-          margin:14px 0 22px; word-break:break-word; }
-  input { width:100%; font-size:20px; text-align:center; padding:16px 12px; border-radius:18px;
-          border:2px solid #33477a; background:#1a2947; color:#fff; outline:none; }
-  input:focus { border-color:#ff7a90; }
-  input:disabled { opacity:.75; }
-  .btn { width:100%; border:none; cursor:pointer; border-radius:999px; padding:16px 14px;
-         font-size:18px; font-weight:700; margin-top:14px; line-height:1.35; }
-  .submit { background:#e85d7d; color:#2b0a14; }
-  .submit.correct { background:#2fe08a; color:#06351d; font-size:17px; }
-  .ghost { background:#1a2947; color:#a9badd; font-size:16px; font-weight:500; }
-  .answer { display:none; text-align:center; margin-top:16px; font-size:17px; line-height:1.6; }
-  .answer .mean { color:#ffd166; font-weight:700; }
-  .row { display:flex; gap:10px; }
-  .row .btn { flex:1; }
-  .override { background:#274069; color:#dbe6ff; font-size:15px; }
-  .next { background:#e85d7d; color:#2b0a14; }
-  .panel { background:#131f38; border-radius:20px; padding:14px 16px; margin-top:14px; }
-  .panel-head { display:flex; justify-content:space-between; align-items:center; cursor:pointer; }
-  .panel-head b { font-size:16px; }
-  .panel-head span { color:#93a4c4; font-size:13px; }
-  .wrong-list { display:none; margin-top:10px; max-height:300px; overflow:auto; font-size:14px; line-height:1.9; }
-  .wrong-list.open { display:block; }
-  .wrong-list .w { color:#ffd166; font-weight:600; }
-  .tools { display:flex; gap:10px; margin-top:14px; }
-  .tools .btn { margin-top:0; font-size:15px; padding:13px 8px; }
-  .mode-on { background:#2fe08a !important; color:#06351d !important; font-weight:700; }
-  .foot { text-align:center; color:#5f7196; font-size:12px; margin-top:18px; line-height:1.7; }
-  .cat { background:#131f38; border-radius:20px; padding:14px 16px; margin-top:14px; }
-  .cat-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .pool-line { display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+               color:var(--muted); font-size:14px; }
+  .pool-line b { color:var(--text); font-size:15px; }
+  .progress-row { display:flex; align-items:center; gap:10px; margin-top:8px;
+                  color:var(--muted); font-size:13px; white-space:nowrap; }
+  .bar { flex:1; height:8px; border-radius:999px; background:var(--card2); overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); border-radius:999px;
+           transition:width .3s; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .stat { background:var(--card); border-radius:16px; padding:12px 4px; text-align:center; }
+  .stat b { display:block; font-size:24px; }
+  .stat span { color:var(--muted); font-size:13px; }
+  .praise { text-align:center; color:var(--accent); font-weight:700; min-height:22px; margin-top:8px; }
+  .modes { display:flex; gap:10px; margin-top:6px; }
+  .modes button { flex:1; border:none; cursor:pointer; border-radius:999px; padding:13px 8px;
+                  font-size:16px; font-weight:700; background:var(--card2); color:var(--text); }
+  .modes button.on { background:var(--accent); color:var(--accent-text); }
+  .modes button:disabled { opacity:.4; cursor:default; }
+  .cat { background:var(--card); border-radius:20px; padding:14px 16px; margin-top:14px; }
+  .cat-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
   .cat-head b { font-size:16px; }
-  .cat-head button { background:#1d2c4d; color:#dbe6ff; border:none; border-radius:999px;
-                     padding:7px 14px; font-size:13px; cursor:pointer; }
+  .cat-head .btns { display:flex; gap:8px; }
+  .cat-head button { background:var(--card3); color:var(--text); border:none; border-radius:999px;
+                     padding:7px 13px; font-size:13px; cursor:pointer; white-space:nowrap; }
+  .step { color:var(--muted); font-size:14px; margin:14px 0 8px; }
   .letters { display:grid; grid-template-columns:repeat(7,1fr); gap:7px; }
-  .letters button { background:#1a2947; color:#dbe6ff; border:2px solid transparent; border-radius:12px;
-                    padding:10px 0; font-size:16px; font-weight:700; cursor:pointer; }
-  .letters button.sel { background:#e85d7d; color:#2b0a14; border-color:#ffb3c2; }
-  .letters button.empty { opacity:.32; }
-  .cat-types { display:none; gap:10px; margin-top:12px; }
-  .cat-types.show { display:flex; }
+  .letters button { background:var(--card2); color:var(--text); border:2px solid transparent;
+                    border-radius:12px; padding:10px 0; font-size:16px; font-weight:700; cursor:pointer; }
+  .letters button.sel { background:var(--accent); color:var(--accent-text); border-color:#ffb3c2; }
+  .letters button:disabled { opacity:.32; cursor:default; }
+  .cat-types { display:flex; gap:10px; }
   .cat-types button { flex:1; border:none; cursor:pointer; border-radius:999px; padding:13px 8px;
-                      font-size:16px; font-weight:700; background:#274069; color:#dbe6ff; }
+                      font-size:16px; font-weight:700; background:var(--blue); color:var(--text); }
   .cat-types button:disabled { opacity:.35; cursor:default; }
-  .cat-types button.sel { background:#2fe08a; color:#06351d; }
-  .cat-hint { color:#93a4c4; font-size:13px; margin-top:10px; text-align:center; }
+  .cat-types button.sel { background:var(--green); color:var(--green-text); opacity:1; }
+  .cat-hint { color:var(--muted); font-size:13px; margin-top:10px; text-align:center; }
+  .card { background:var(--card); border-radius:24px; padding:22px 18px 18px; margin-top:14px;
+          text-align:center; position:relative; }
+  .banner { display:none; background:var(--green); color:var(--green-text); font-weight:800;
+            border-radius:999px; padding:8px 18px; margin:0 auto 14px; width:fit-content; font-size:17px; }
+  .banner.show { display:block; }
+  .meta { display:flex; justify-content:center; gap:10px; align-items:center; }
+  .page { background:var(--card2); color:var(--muted); border-radius:999px; padding:7px 14px; font-size:14px; }
+  .speak { background:var(--card2); color:var(--text); border:none; border-radius:999px;
+           padding:7px 14px; font-size:14px; cursor:pointer; }
+  .word { font-size:44px; font-weight:800; margin:26px 0 22px; word-break:break-word; line-height:1.15; }
+  input[type=text] { width:100%; font-size:20px; text-align:center; padding:15px 12px;
+                     border-radius:999px; border:2px solid var(--accent); background:var(--input);
+                     color:var(--text); outline:none; }
+  input[type=text]::placeholder { color:var(--muted); }
+  .submit { width:100%; margin-top:14px; border:none; cursor:pointer; border-radius:999px;
+            padding:16px; font-size:19px; font-weight:800; background:var(--accent); color:var(--accent-text); }
+  .submit.def { background:var(--green); color:var(--green-text); }
+  .unknown { width:100%; margin-top:10px; border:none; cursor:pointer; border-radius:999px;
+             padding:13px; font-size:16px; background:var(--card2); color:var(--text); }
+  .feedback { display:none; margin-top:16px; background:var(--card2); border-radius:16px;
+              padding:14px; text-align:left; line-height:1.7; font-size:16px; }
+  .feedback.show { display:block; }
+  .feedback .ans { font-weight:800; }
+  .feedback .note { color:var(--muted); font-size:14px; }
+  .feedback .row { display:flex; gap:10px; margin-top:12px; }
+  .feedback .row button { flex:1; border:none; cursor:pointer; border-radius:999px; padding:12px 8px;
+                          font-size:15px; font-weight:700; background:var(--blue); color:var(--text); }
+  .feedback .row button.next { background:var(--accent); color:var(--accent-text); }
+  .wrongbook { background:var(--card); border-radius:20px; padding:14px 16px; margin-top:14px; }
+  .wrongbook b { font-size:16px; }
+  .wrongbook .empty { color:var(--muted); font-size:14px; margin-top:8px; }
+  .wrong-item { display:flex; justify-content:space-between; align-items:center; gap:10px;
+                padding:10px 0; border-top:1px solid var(--card2); font-size:15px; }
+  .wrong-item:first-of-type { border-top:none; margin-top:6px; }
+  .wrong-item .w { font-weight:700; }
+  .wrong-item .m { color:var(--muted); }
+  .wrong-item button { background:var(--card3); color:var(--text); border:none; border-radius:999px;
+                       padding:6px 12px; font-size:13px; cursor:pointer; white-space:nowrap; }
+  .bottom { display:flex; justify-content:space-between; align-items:center; margin-top:16px;
+            color:var(--muted); font-size:14px; }
+  .bottom .left { display:flex; gap:8px; align-items:center; }
+  .bottom button { background:none; border:none; color:var(--muted); font-size:14px; cursor:pointer;
+                   padding:6px 2px; }
+  .bottom button.danger { color:var(--accent); font-weight:700; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>词汇表测验</h1>
-  <div class="sub" id="poolInfo"></div>
+  <div class="pool-line"><b id="poolInfo">词池 2103 个词</b><span id="modeInfo"></span></div>
+  <div class="progress-row"><span id="roundInfo"></span>
+    <div class="bar"><i id="barFill"></i></div><span id="progInfo"></span></div>
+
   <div class="stats">
     <div class="stat"><b id="stAnswered">0</b><span>已答</span></div>
     <div class="stat"><b id="stCorrect">0</b><span>答对</span></div>
     <div class="stat"><b id="stRate">—</b><span>正确率</span></div>
     <div class="stat"><b id="stStreak">0</b><span>连对</span></div>
   </div>
+  <div class="praise" id="praise"></div>
+
+  <div class="modes">
+    <button id="modeAllBtn" type="button">全部单词随机抽</button>
+    <button id="modeWrongBtn" type="button">只考错词</button>
+  </div>
 
   <div class="cat">
-    <div class="cat-head"><b>分类练习</b><button id="allBtn" type="button">全部随机</button></div>
-    <div class="letters" id="letters"></div>
-    <div class="cat-types" id="catTypes">
-      <button id="catWordBtn" type="button">单词</button>
-      <button id="catPhraseBtn" type="button">短语</button>
+    <div class="cat-head"><b id="catTitle">分类练习</b>
+      <span class="btns">
+        <button id="exitCatBtn" type="button" style="display:none">退出分类</button>
+        <button id="toggleCatBtn" type="button">收起 ▲</button>
+      </span></div>
+    <div id="catBody">
+      <div class="step">1. 先选首字母</div>
+      <div class="letters" id="letters"></div>
+      <div class="step">2. 再选单词还是短语</div>
+      <div class="cat-types">
+        <button id="catWordBtn" type="button">单词</button>
+        <button id="catPhraseBtn" type="button">短语</button>
+      </div>
+      <div class="cat-hint" id="catHint">先点一个字母，再选单词还是短语，选完马上开始</div>
     </div>
-    <div class="cat-hint" id="catHint">先选一个字母，再选单词或短语</div>
   </div>
 
   <div class="card">
     <div class="banner" id="banner">✅ 对啦</div>
-    <div class="meta">
-      <span class="pill" id="pagePill"></span>
-      <button class="pill" id="speakBtn" type="button">🔊 发音</button>
-    </div>
+    <div class="meta"><span class="page" id="pageInfo"></span>
+      <button class="speak" id="speakBtn" type="button">🔊 发音</button></div>
     <div class="word" id="word"></div>
-    <input id="input" type="text" placeholder="输入中文意思" autocomplete="off" enterkeyhint="done">
-    <button class="btn submit" id="submitBtn" type="button">提交，判对错</button>
-    <button class="btn ghost" id="unknownBtn" type="button">不知道，看答案</button>
-    <div class="answer" id="answer"></div>
-    <div class="row" id="afterRow" style="display:none">
-      <button class="btn override" id="overrideBtn" type="button">我这个意思也对</button>
-      <button class="btn next" id="nextBtn" type="button">下一个</button>
-    </div>
+    <input type="text" id="input" placeholder="中文意思打在这里" autocomplete="off"
+           autocapitalize="off" autocorrect="off" enterkeyhint="done">
+    <button class="submit" id="submitBtn" type="button">提交，判对错</button>
+    <button class="unknown" id="unknownBtn" type="button">不知道，看答案</button>
+    <div class="feedback" id="feedback"></div>
   </div>
 
-  <div class="tools">
-    <button class="btn ghost" id="modeBtn" type="button">只考错词</button>
-    <button class="btn ghost" id="resetBtn" type="button">重置进度</button>
+  <div class="wrongbook">
+    <b id="wrongTitle">错词本</b>
+    <div id="wrongList"></div>
   </div>
 
-  <div class="panel">
-    <div class="panel-head" id="wrongHead">
-      <b id="wrongTitle">错词本（0 个）</b><span id="wrongToggle">展开看看 ▾</span>
-    </div>
-    <div class="wrong-list" id="wrongList"></div>
+  <div class="bottom">
+    <span class="left">
+      <button id="resetBtn" type="button">重置进度</button>
+      <button id="resetCancelBtn" type="button" style="display:none">取消</button>
+    </span>
+    <span id="bestInfo"></span>
   </div>
-
-  <div class="foot">随机抽词，一轮内不重复 · 进度保存在这个浏览器里</div>
 </div>
 
 <script>
 const WORDS = [[1,"ability","n. 能力；才能"],[1,"able","adj. 能够的；有能力的"],[1,"aboard","adv. 登（车，船，机）"],[1,"about","adv. 大约 prep. 关于"],[1,"above","prep. 在……上面 adj. 上面的 adv. 在……之上"],[1,"abroad","adv. 到（在）国外"],[1,"accept","v. 接受"],[1,"accident","n. 事故，意外的事"],[1,"account","n. 账户"],[1,"accountant","n. 会计"],[1,"ache","v. & n. 痛，疼痛"],[1,"across","prep. 横过，穿过"],[1,"act","n. 行为，法令，条例 v.（戏）表演，扮演（角色）"],[1,"action","n. 行动"],[1,"active","adj. 积极的，主动的"],[1,"activity","n. 活动"],[1,"actor","n. 男演员"],[1,"actress","n. 女演员"],[1,"actually","adv. 实际上；现实的"],[1,"add","v. 添加，增加"],[1,"addition","n. 附加；加；添加"],[1,"address","n. 地址"],[1,"adult","n. 成人"],[1,"advice","n. 忠告，劝告，建议"],[1,"advise","v. 忠告，劝告，建议"],[1,"afraid","adj. 害怕的；担心的"],[1,"Africa","n. 非洲"],[1,"African","adj. 非洲的 n. 非洲人"],[1,"after","adv. & adj. 后来 prep. 在……之后 conj. 在……以后"],[1,"afternoon","n. 下午，午后"],[1,"again","adv. 再一次；再，又"],[1,"against","prep. 对着，反对"],[1,"age","n. 年龄；时代"],[1,"agency","n. 经销处；代理"],[1,"agent","n. 代理人，代理商"],[1,"ago","adv. & adj. 以前"],[1,"agree","v. 同意；应允"],[1,"aid","n. & v. 援助"],[1,"aim","n. 目的；目标 v. 计划，打算；瞄准；针对"],[2,"air","n. 空气；大气"],[2,"airline","n. 航空公司，航线"],[2,"airplane","n. 飞机"],[2,"airport","n. 航空站，飞机场"],[2,"album","n. 唱片集（本）"],[2,"alike","adv. 相似的，相同的"],[2,"alive","adj. 活着的，存在的"],[2,"all","det. 全部的 adv. 全（部）；整 pron. 全部"],[2,"allow","v. 允许，准许"],[2,"almost","adv. 几乎，差不多"],[2,"alone","adj. & adv. 单独的，孤独的"],[2,"along","adv. ……一起；一同 prep. 沿着；顺着"],[2,"aloud","adv. 大声地"],[2,"already","adv. 已经"],[2,"also","adv. 也"],[2,"although","conj. 虽然，尽管"],[2,"always","adv. 总是；一直；永远"],[2,"am","v. （be）是"],[2,"a.m.","AM abbr. 上午"],[2,"America","n. 美国；美洲"],[2,"amazing","adj. 令人惊讶的"],[2,"among","prep. 在……中间；在（三个以上）之间"],[2,"and","conj. 和；又；而"],[2,"angry","adj. 生气的"],[2,"animal","n. 动物"],[2,"another","det. & pron. 一；别的；不同的；另一个"],[2,"answer","n. 回信；答案 v. 回答，答复"],[2,"any","det. & pron. （无论）哪一个；任何的"],[2,"anyone","pron. 任何人，无论谁"],[2,"anything","pron. 什么事（物）；任何事（物）"],[2,"anyway","adv. 不管怎样"],[2,"anywhere","adv. 任何地方"],[2,"apartment","n. 公寓"],[2,"apologize","v. 道歉；辩解"],[2,"appear","v. 出现"],[2,"apply","v. 申请，应用"],[2,"April","n. 四月"],[2,"appointment","n. 约定"],[2,"area","n. 面积；地域，地方，区域；范围，领域"],[2,"arm","n. 臂，支架，（美）武器，武力 v. 武装起来"],[2,"around","adv. 在附近 prep. 在……周围，大约"],[2,"arrive","v. 到达；达到"],[2,"art","n. 艺术，美术；技艺"],[2,"article","n. 文章；东西，物品；冠词"],[3,"artist","n. 艺术家"],[3,"as","adv. & conj. 像……一样；如同；因为 prep. 作为，当作"],[3,"Asia","n. 亚洲"],[3,"Asian","adj. 亚洲的 n. 亚洲人"],[3,"ask","v. 问，询问；请求，要求；邀请"],[3,"asleep","adj. 睡着的，熟睡"],[3,"assistant","n. 助手，助理"],[3,"at","prep. 在（几点钟）；在（某处）"],[3,"attend","v. 出席，参加"],[3,"attract","v. 吸引，引起"],[3,"audience","n. 观众"],[3,"August","n. 八月"],[3,"aunt","n. 伯母；舅母；婶；姑；姨"],[3,"author","n. 作家"],[3,"automatic","adj. 自动的；机械的；无意识的"],[3,"Australia","n. 澳大利亚"],[3,"Australian","n. 澳大利亚人 adj. 澳大利亚的"],[3,"autumn","n. 秋天，秋季"],[3,"available","adj. 有效的，可利用的"],[3,"avoid","v. 避免"],[3,"away","adv. 离开；远离"],[3,"baby","n. 婴儿"],[3,"back","adj. 回（原处）；向后 n. 背后，后部；背"],[3,"backache","n. 背痛；腰痛"],[3,"bad","（worse, worst）adj. 坏的；有害的，严重的"],[3,"badly","adv. 坏地，差；厉害地"],[3,"badminton","n. 羽毛球"],[3,"bag","n. 书包；提包；袋子"],[3,"bake","v. 烘，烤；烘干；烤硬"],[3,"bakery","n. 面包房，面包店"],[3,"balance","n. 平衡"],[3,"ball","n. 球，舞会"],[3,"balloon","n. 气球"],[3,"bar","n. 酒吧，条，棒"],[3,"bark","v. （狗）吠叫 n. 树皮；（狗等的）吠声"],[3,"basic","adj. 基本的"],[3,"basin","n. 水盆，脸盆"],[3,"basket","n. 篮子"],[3,"basketball","n. 篮球"],[3,"bathe","v. 洗澡；游泳"],[3,"battery","n. 电池；电池组"],[3,"be","v. 是（原形），其人称和时态形式有 am, is, are, was, were, being, been；成为"],[3,"bean","n. 豆类植物"],[3,"beautiful","adj. 美的，美丽的，美观的"],[4,"because","conj. 因为"],[4,"bed","n. 床"],[4,"bedroom","n. 寝室，卧室"],[4,"beef","n. 牛肉"],[4,"beer","n. 啤酒"],[4,"before","prep. 在……以前；在……前面 adv. 以前 conj. 在……之前"],[4,"begin","（began, begun）v. 开始，着手"],[4,"beginning","n. 开始；起初"],[4,"behave","v. 表现；表现得体"],[4,"behaviour","n. 行为，举止"],[4,"behind","prep. （表示位置）在……后面 adv. 在后面；向后"],[4,"believe","v. 相信，认为"],[4,"bell","n. 钟，铃；钟（铃）声；钟形物"],[4,"belong","v. 属，附属"],[4,"below","prep. 在……下面"],[4,"benefit","n. & v. 利益"],[4,"beside","prep. 在……旁边，靠近"],[4,"besides","prep. 除……以外（还有）adv. 还有，此外"],[4,"best","adj. & adv. 最好的（地）；最多的（地）"],[4,"better","adj. & adv. 更好的（地）；较多的（地）"],[4,"between","prep. 在（两者）之间；在……中间"],[4,"beyond","prep. （表示位置）在……的那边"],[4,"bicycle","n. 自行车"],[4,"bill","n. 账单；法案，议案；（美）钞票，纸币"],[4,"bird","n. 鸟"],[4,"birthday","n. 生日"],[4,"bitter","adj. 有苦味的；痛苦的，难过的；严酷的"],[4,"black","n. 黑色 adj. 黑色的"],[4,"blackboard","n. 黑板"],[4,"blank","n. 空白 adj. 空白的"],[4,"blanket","n. 羊毛毯；任何似毯之物"],[4,"blog","n. 博客；网志"],[4,"blood","n. 血，血液"],[4,"blow","n. 击；打击（blew, blown）v. 吹；刮风；吹气"],[4,"blue","n. 蓝色 adj. 蓝色的；悲伤的；沮丧的"],[4,"board","n. 木板；布告牌；委员会；（政府的）部 v. 上（船、火车、飞机）"],[4,"boat","n. 小船，小舟"],[4,"body","n. 身体"],[4,"boil","v. 煮；煮沸"],[5,"bone","n. 骨头，骨质（复数 bones 骨骼；骨骸）"],[5,"book","n. 书；本子 v. 预订，订（房间、车票等）"],[5,"boring","adj. 令人无聊的"],[5,"borrow","v. （向别人）借用；借"],[5,"boss","n. 领班；老板"],[5,"born","v. 出生；诞生 adj. 天生的"],[5,"both","det. 两；双 pron. 两者；双方"],[5,"bottle","n. 瓶子"],[5,"bottom","n. 底部；底"],[5,"bowl","n. 碗"],[5,"box","n. 盒子，箱子"],[5,"boy","n. 男孩"],[5,"brain","n. 脑（子）"],[5,"branch","n. 树枝；分枝；分公司，分店；支部"],[5,"brave","adj. 勇敢的"],[5,"breakfast","n. 早餐"],[5,"breath","n. 气息；呼吸"],[5,"breathe","v. 呼吸"],[5,"bridge","n. 桥"],[5,"brief","adj. 简洁的"],[5,"bright","adj. & adv. 明亮的；聪明的"],[5,"Britain","n. 英国；不列颠（包括英格兰、苏格兰及威尔士）"],[5,"British","adj. 英国的；（大不列颠及北爱尔兰）联合王国的 n. 联合王国人民；英国人"],[5,"broad","adj. 宽的，宽大的"],[5,"brother","n. 兄；弟"],[5,"brown","n. 褐色，棕色 adj. 褐色的，棕色的"],[5,"brush","v. 刷；擦 n. 刷子"],[5,"budget","n. 预算（表）；一堆；聚存"],[5,"build","（built, built）v. 建筑；造"],[5,"building","n. 建筑物；房屋；大楼"],[5,"burn","（ed, ed 或 burnt, burnt）v. 燃，烧，着火；使烧焦；使晒黑 n. 烧伤；晒伤"],[5,"bus","n. 公交车"],[5,"business","n. （本分）工作，职业；职责；生意，交易；事业"],[5,"businessman","n. 商人；实业家；经营者"],[5,"busy","adj. 忙（碌）的"],[5,"but","conj. 但是，可是 prep. 除了，除……外"],[5,"button","n. 按钮；纽扣"],[5,"buy","（bought, bought）v. 买"],[5,"by","prep. 靠近，在……旁；在……时间；不迟于；被；用；由；乘（车）"],[5,"bye-bye","int. 再见"],[6,"cafe","n. 咖啡馆；餐馆"],[6,"call","n. 喊，叫；电话，通话 v. 称呼；呼唤；喊，叫"],[6,"camera","n. 照相机；摄像机"],[6,"camp","n. （夏令）营 v. 野营；宿营"],[6,"can","（could）can't = can not modal v. 可能；能够；可以 n. （美）罐头；罐子；（美）垃圾桶；开罐器"],[6,"cancel","v. 取消"],[6,"cancer","n. 癌症"],[6,"Canada","n. 加拿大"],[6,"Canadian","n. 加拿大人 adj. 加拿大的"],[6,"candy","n. 糖果"],[6,"capital","n. 首都，省会；大写；资本"],[6,"captain","n. （海军）上校；船长，舰长；队长"],[6,"car","n. 汽车，小卧车"],[6,"card","n. 卡片"],[6,"care","n. 照料，保护；小心 v. 介意……，在乎；关心"],[6,"career","n. 经历；职业"],[6,"careful","adj. 小心的，仔细的，谨慎的"],[6,"cart","n. 大车；手推车"],[6,"cartoon","n. 卡通"],[6,"case","n. 情况；病例；案件；真相；箱；盒；容器"],[6,"cash","n. & v. 现金"],[6,"cashier","n. 出纳员；财务经理"],[6,"casual","adj. 随便的；漫不经心的"],[6,"cat","n. 猫"],[6,"catch","v. （caught, caught）捉，抓住；追赶"],[6,"celebrate","v. 庆祝"],[6,"cell","n. 小蜂窝；细胞；小室；密室；电池"],[6,"central","adj. 中心的，中央的；主要的"],[6,"centre","（美 center）n. 中心，中央"],[6,"century","n. 世纪，百年"],[6,"certain","adj. （未指明真实名称的）某个；确定的，无疑的；一定会……"],[6,"certainly","adv. 当然；肯定"],[6,"chain","n. 链；表链"],[6,"chair","n. 椅子"],[6,"chairman","n. 主席；会长；议长"],[6,"challenge","n. 挑战"],[6,"champion","n. 冠军；优胜者"],[7,"chance","n. 机会；可能性"],[7,"change","n. 零钱；找头 v. 改变，变化；更换；兑换"],[7,"chat","n. & v. 聊天；闲谈"],[7,"cheap","adj. 便宜的；贱"],[7,"check","n. 检查；批改 v. 校对，核对；检查；批改"],[7,"cheer","n. & v. 欢呼；喝彩"],[7,"cheese","n. 奶酪"],[7,"chemical","adj. 化学的 n. 化学品"],[7,"chicken","n. 鸡；鸡肉"],[7,"chief","adj. 主要的；首要的 n. 领导，头"],[7,"child","（复 children）n. 孩子，儿童"],[7,"childhood","n. 幼年时代，童年"],[7,"China","n. 中国"],[7,"Chinese","n. 中国人；中文 adj. 中国的"],[7,"chip","n. 削片；碎片；小片食物"],[7,"chocolate","n. 巧克力"],[7,"choice","n. 选择；抉择"],[7,"choose","（chose, chosen）v. 选择"],[7,"Christmas","n. 圣诞节（12月25日）"],[7,"church","n. 教堂；教会"],[7,"cinema","n. 电影院；电影"],[7,"circle","n. & v. 圆圈；将……圈起来"],[7,"city","n. 市，城市，都市"],[7,"claim","v. 要求，声称"],[7,"class","n. （学校里的）班；年级；课"],[7,"classic","adj. 经典的"],[7,"classmate","n. 同班同学"],[7,"classroom","n. 教室"],[7,"clean","v. 弄干净；擦干净 adj. 清洁的；干净的"],[7,"clear","adj. 清晰的；明亮的；清楚的 v. 清除；移走；清理"],[7,"clerk","n. 书记员；办事员；职员"],[7,"clever","adj. 聪明的；伶俐的"],[7,"climate","n. 气候"],[7,"climb","v. 爬；攀登"],[7,"clinic","n. 诊所"],[7,"clock","n. 钟"],[7,"close","adj. 亲密的；近；靠近 adv. 近，靠近 v. 关；关闭"],[7,"clothes","n. 衣服；各种衣物"],[7,"cloud","n. 云；云状物；阴影"],[7,"cloudy","adj. 多云的；阴天的"],[7,"club","n. 俱乐部；纸牌中的梅花"],[8,"coach","n. 长途汽车；教练"],[8,"coal","n. 煤；煤块"],[8,"coast","n. 海岸；海滨"],[8,"coat","n. 外套；涂层；表皮；皮毛 v. 给……穿外套；涂上"],[8,"coffee","n. 咖啡"],[8,"code","n. 代号；电码"],[8,"coin","n. 硬币"],[8,"coke","n. 可乐"],[8,"cold","adj. 冷的；寒的 n. 寒冷；感冒；伤风"],[8,"collect","v. 收集；搜集"],[8,"collection","n. 收集；（常指同类的）收藏品"],[8,"college","n. 学院；专科学校"],[8,"colour","（美 color）n. 颜色 v. 给……着色，涂色"],[8,"come","（came, come）v. 来，来到"],[8,"comfortable","adj. 舒服的，安逸的；舒服自在的"],[8,"common","adj. 普通的，一般的；共有的"],[8,"communicate","v. 通信，传达"],[8,"community","n. 社区；圈子；团体"],[8,"company","n. 公司"],[8,"compare","v. 比较，对照"],[8,"compete","v. 竞争，比赛"],[8,"competition","n. 竞争，比赛"],[8,"complain","v. 抱怨；诉苦"],[8,"complete","adj. 完成的 v. 完成，结束"],[8,"computer","n. （电子）计算机"],[8,"concert","n. 音乐会；和谐"],[8,"condition","n. 条件，状况"],[8,"confident","adj. 自信的"],[8,"confirm","v. 确认"],[8,"confuse","v. 使迷惑"],[8,"congratulation","n. 祝贺，庆贺"],[8,"connect","v. 连接，把……联系起来"],[8,"consider","v. 考虑"],[8,"consumer","n. 消费者，用户"],[8,"contact","n. & v. 接触；联系；关联；关系"],[8,"contain","v. 包含；包括；能容纳"],[8,"continue","v. 继续"],[8,"contract","n. 合同；契约；婚约"],[8,"control","v. & n. 控制"],[8,"cook","n. 炊事员，厨师 v. 烹调，做饭"],[9,"cookie","n. 饼干"],[9,"cool","adj. 凉的，凉爽的；酷"],[9,"copy","n. 抄本，副本；一本（份，册……） v. 抄写；复印；（计算机用语）拷（备份盘）"],[9,"copier","n. 复印机；影印机"],[9,"corn","n. 玉米，谷物"],[9,"corner","n. 角；角落；拐角"],[9,"correct","v. 改正；纠正 adj. 正确的，对的；恰当的"],[9,"cost","n. 价格（cost, cost） v. 值（多少钱）；花费"],[9,"cotton","n. 棉花 adj. 棉花的"],[9,"cough","n. & v. 咳嗽"],[9,"could","modal（can 的过去式）可以……；（表示许可或请求）可以……，行"],[9,"count","v. 数，点数"],[9,"counter","n. （商店、银行等的）柜台；（某些棋盘游戏的）筹码；（电子）计数器"],[9,"country","n. 国家；农村，乡下"],[9,"countryside","n. 乡下，农村"],[9,"couple","n. 夫妇，一对"],[9,"course","n. 过程；经过；课程"],[9,"court","n. 法院；法庭；审判庭"],[9,"cousin","n. 堂（表）兄弟，堂（表）姐妹"],[9,"cover","n. 盖子；罩 v. 覆盖，遮盖；掩盖"],[9,"cow","n. 母牛，奶牛"],[9,"coworker","n. 合作者，同事"],[9,"craft","n. 手工艺"],[9,"crazy","adj. 疯狂的"],[9,"cream","n. 奶油；乳脂"],[9,"create","v. 创造"],[9,"credit","n. 信用"],[9,"cross","adj. 脾气不好的，易怒的 n. 十字形的东西 vt. 越过，穿过"],[9,"crossroads","n. 交叉路口"],[9,"crowd","n. 人群 v. 拥挤，群聚"],[9,"crowded","adj. 拥挤的；人（太）多的 v. 挤满；塞满"],[9,"cry","n. 叫喊；哭声 v. 喊叫；哭"],[9,"culture","n. 文化"],[9,"cup","n. 茶杯"],[9,"dad","= daddy n. （口语）爸爸，爹爹"],[9,"daily","adj. 每日的；日常的 adv. 每天 n. 日报"],[9,"damage","n. & v. 毁坏，损害"],[9,"dance","n. & v. 跳舞"],[9,"danger","n. 危险"],[10,"dark","n. 黑暗；暗处；日暮 adj. 黑暗的；暗淡的；深色的"],[10,"data","n. 资料，数据"],[10,"daughter","n. 女儿"],[10,"day","n. （一）天，（一）日；白天"],[10,"dead","adj. 死的；无生命的"],[10,"deal","n. 量，数额；交易 v. 处理（dealt, dealt）"],[10,"dear","int. 哎呀！嗬！ adj. 亲爱的；贵的"],[10,"decide","v. 决定；下决心"],[10,"December","n. 十二月"],[10,"decorate","v. 装饰；颁发（勋章）"],[10,"deep","adj. 深的 adv. 深；深厚地"],[10,"degree","n. 程度；度数；学位"],[10,"delay","v. 滞留；（使）延迟"],[10,"delicious","adj. 美味的，可口的"],[10,"deliver","v. 交付，递送"],[10,"demand","v. 要求"],[10,"department","（缩 Dept.）n. 部门；（机关的）司，处；（大学的）系"],[10,"departure","n. 离开；出发"],[10,"depend","v. 依靠，依赖，指望；取决于"],[10,"describe","v. 描写，叙述"],[10,"design","v. 设计，策划 n. 图案，图样，样式"],[10,"desk","n. 书桌，写字台"],[10,"detail","n. 细节；条款"],[10,"develop","v. （使）发展；（使）发达；（使）发育；开发"],[10,"device","n. 装置；策略"],[10,"dialogue","（美 dialog）n. 对话"],[10,"diary","n. 日记；日记簿"],[10,"dictionary","n. 词典，字典"],[10,"die","v. 死"],[10,"diet","n. 饮食"],[10,"difference","n. 不同"],[10,"different","adj. 不同的，有差异的"],[10,"dig","（dug, dug）v. 挖（洞、沟等）；掘"],[10,"digital","adj. （阿拉伯）数字的"],[10,"dinner","n. 正餐，宴会"],[10,"direct","adj. 直接的；直达的；直截了当的 v. 指挥；指导；监督；管理；指挥（演奏）；导演（电影）"],[10,"director","n. 所长，处长，主任；董事；导演"],[10,"dirty","adj. 脏的"],[10,"disabled","adj. 残废的；失去战斗力的"],[10,"discount","n. 折扣"],[11,"discover","v. 发现"],[11,"discuss","v. 讨论，议论"],[11,"dish","n. 盘，碟；（盘装）菜；盘形物"],[11,"disk","n. 磁盘；磁碟"],[11,"display","v. 陈列；展出；展示 n. 陈列；展览；展示"],[11,"distance","n. 距离"],[11,"divide","v. 分，划分"],[11,"do","（did, done）don't=do not v. & aux. 做，干（用以构成疑问句及否定句，第三人称单数现在时用 does）不做，不干"],[11,"dog","n. 狗"],[11,"dollar","n. 元（美国、加拿大、澳大利亚等国的货币单位）"],[11,"door","n. 门"],[11,"double","adj. 两倍的；双的 n. 两个；双"],[11,"doubt","n. & v. 怀疑，疑惑"],[11,"down","prep. 沿着，沿……而下 adv. 向下"],[11,"Download","v. 下载"],[11,"downstairs","ad. 在楼下；到楼下"],[11,"downtown","adv. 往或在城市的商业区（或中心区、闹市区） n. 城市的商业区，中心区，闹市区 adj. 城市的商业区的，中心区的，闹市区的"],[11,"dozen","n. 一打（十二个）；许多"],[11,"draw","（drew, drawn）v. 绘画；绘制；拉，拖；提取（金钱）"],[11,"dream","（dreamt, dreamt 或 -ed, -ed）n. 梦，梦想 v. 做梦"],[11,"dress","n. 女服，连衣裙；（统指）服装；童装 v. 穿衣；穿着"],[11,"drink","n. 饮料；喝酒 v. （drank, drunk）喝，饮"],[11,"drive","（drove, driven）v. 驾驶，开（车）；驱赶"],[11,"drop","n. 滴 v. 掉下，落下；投递；放弃"],[11,"drug","n. 药，药物；毒品"],[11,"dry","v. 使……干；弄干；擦干 adj. 干的；干燥的"],[11,"duck","n. 鸭子"],[11,"dumpling","n. 饺子"],[11,"during","prep. 在……期间；在……过程中"],[11,"duty","n. 责任，义务"],[11,"each","det. & pron. 每人，每个，每件"],[11,"eager","adj. 渴望的，热切的"],[11,"ear","n. 耳朵；耳状物；听力，听觉"],[11,"early","adj. 早的 adv. 早地"],[12,"earn","v. 挣得，赚得"],[12,"earth","n. 地球；土，泥；大地"],[12,"earthquake","n. 地震"],[12,"easily","adv. 容易地"],[12,"east","adj. 东方的；东部的；朝东的；从东方来的 adv. 在东方；向东方；从东方 n. 东，东方；东部"],[12,"eastern","adj. 东方的；东部的 n. 东方人"],[12,"easy","adj. 容易的，不费力的"],[12,"eat","（ate, eaten）v. 吃"],[12,"economy","n. 经济"],[12,"economic","adj. 经济的；经济学的"],[12,"education","n. 教育，培养"],[12,"effort","n. 努力，艰难的尝试"],[12,"egg","n. 蛋；卵"],[12,"eight/eighteen/eighteenth/eighth/eighty","八/十八/第十八/第八/八十"],[12,"either","adj. 两方任一方的；二者之一 conj. 二者之一；要么…… adv. （用于否定句或短语后）也"],[12,"elder","n. 长者；前辈"],[12,"elect","v. 选举；推选；选择；决定"],[12,"electric","adj. 电的"],[12,"electricity","n. 电；电流"],[12,"electronic","adj. 电子的"],[12,"eleven/eleventh","十一/第十一"],[12,"else","adv. 别的，其他的"],[12,"E-mail/email","n. 电子邮件 v. 发电子邮件"],[12,"employ","v. 雇佣，使用"],[12,"employee","n. 员工；雇员"],[12,"employer","n. 雇佣者；老板"],[12,"employment","n. 工作；职业"],[12,"empty","adj. 空的"],[12,"enable","v. 使能够；给予能力；使可操作；核准"],[12,"encourage","v. 鼓励"],[12,"end","n. 末尾；终点；结束 v. 结束，终止"],[12,"enemy","n. 敌人；敌军"],[12,"energy","n. 精力，能量"],[12,"engine","n. 发动机，引擎"],[12,"engineer","n. 工程师；技师"],[12,"England","n. 英格兰"],[12,"English","n. 英语；英格兰人 adj. 英格兰的"],[12,"enjoy","v. 欣赏；享受……之乐趣；喜欢"],[12,"enough","n. 足够；充足 adj. 足够的；充分的 adv. 足够地；充分地"],[12,"enter","v. 进入"],[12,"entrance","n. 入口；入场；进入的权利；入学许可"],[13,"envelope","n. 信封"],[13,"environment","n. 环境"],[13,"equal","adj. 平等的 v. 等于，使等于"],[13,"equipment","n. 装备，设备"],[13,"especially","adv. 特别，尤其"],[13,"establish","v. 建造；设立；确立"],[13,"Europe","n. 欧洲；欧盟"],[13,"European","adj. 欧洲的 n. 欧洲人"],[13,"even","adv. 甚至，连（……都）；更"],[13,"evening","n. 傍晚，晚上"],[13,"event","n. 事件，大事"],[13,"ever","adv. 曾经；无论何时"],[13,"every","adj. 每一，每个的"],[13,"everybody","pron. 每人，人人"],[13,"everyone","pron. 每人，人人"],[13,"everything","pron. 每件事，事事"],[13,"everywhere","adv. 到处"],[13,"exact","adj. 精确的；确切的"],[13,"exam","= examination n. 考试，测试；检查；审查"],[13,"example","n. 例子；榜样"],[13,"excellent","adj. 极好的，优秀的"],[13,"except","prep. 除……之外"],[13,"exchange","n. 交换，调换；交流"],[13,"excited","adj. 兴奋的，激动的"],[13,"exciting","adj. 使人激动的；令人兴奋的；鼓舞的"],[13,"excuse","n. 借口；辩解 v. 原谅；宽恕"],[13,"exercise","n. 锻炼，做操；练习，习题 v. 锻炼"],[13,"exit","n. 出口，太平门"],[13,"expect","v. 预料；盼望；认为"],[13,"expensive","adj. 昂贵的"],[13,"experience","n. 经验；经历"],[13,"experiment","n. 实验"],[13,"explain","v. 解释，说明"],[13,"export","n. & v. 出口"],[13,"expression","n. 表达；词句；表示，说法；表情"],[13,"eye","n. 眼睛"],[13,"face","n. 脸 v. 面向；面对"],[13,"fact","n. 事实，现实"],[14,"factory","n. 工厂"],[14,"fail","v. 失败；不及格；衰退"],[14,"failure","n. 失败"],[14,"fair","adj. 公平的，合理的；（肤色）白皙的；（人）白肤金发的 n. 集市；庙会；展览会"],[14,"fall","n. （美）秋季（同 autumn） v. 落（下），降落；倒下"],[14,"familiar","adj. 熟悉的"],[14,"family","n. 家庭；家族；子女"],[14,"famous","adj. 著名的"],[14,"fan","n. （电影、运动等的）迷；热心的爱好者（支持者）；风扇"],[14,"fancy","v. 想要；设想；想做 n. 想象的事物；想象（力）；想要；爱好"],[14,"fantastic","adj. 极好的，美妙的，很棒的，荒诞不经的"],[14,"far","（比较级 farther，最高级 farthest 或 further, furthest）adj. & adv. 远的；远地"],[14,"farm","n. 农场；农庄"],[14,"farmer","n. 农民"],[14,"fashion","n. 时髦；流行式样"],[14,"fast","adj. 快的，迅速的；紧密的 adv. 快地，迅速地；紧密地"],[14,"fat","n. 脂肪 adj. 胖的；肥的"],[14,"father","n. 父亲"],[14,"favour","（美 favor）n. 恩惠；好意；帮助"],[14,"favourite","（美 favorite）adj. 喜爱的 n. 特别喜爱的人"],[14,"fax","n. 传真"],[14,"fear","n. 害怕；恐惧；担忧"],[14,"February","n. 二月"],[14,"fee","n. 费，费用"],[14,"feed","（fed, fed）v. 喂（养）；饲（养）"],[14,"feel","（felt, felt）v. 感觉，觉得；摸，触 n. 感觉"],[14,"fellow","n. 同伴；伙伴"],[14,"feeling","n. 感觉；（内心和感官的）感触；想法"],[14,"female","adj. 女的；女性的；雌性的"],[14,"festival","adj. 节日的，喜庆的"],[14,"fetch","vt. 取来；（去）拿来"],[14,"fever","n. 发烧；发热"],[14,"few","pron. 不多；少数 adj. 不多的；少数的"],[14,"field","n. 田地；牧场；场地"],[14,"fifteen/fifth/fifty","十五/第五/五十"],[14,"fight","（fought, fought）v. & n. 斗争；打仗；战斗；打架"],[14,"figure","n. 人影；画像"],[14,"file","n. 公文柜；档案，（计算机）文档"],[14,"fill","v. 填空，装满"],[14,"film","n. 电影；影片；胶卷 v. 拍摄，把……拍成电影"],[15,"final","adj. 最后的；终极的"],[15,"find","（found, found）v. 找到，发现，感到"],[15,"fine","adj. 细的；晴朗的；美好的；（身体）健康的 n. & v. 罚款"],[15,"finger","n. 手指"],[15,"finish","v. 结束；做完"],[15,"fire","n. 火；火炉；火灾 v. 开火，开（枪，炮等），射击"],[15,"fireworks","n. 烟火，爆竹"],[15,"first","n. 第一"],[15,"fish","n. 鱼；鱼肉 v. 钓鱼；捕鱼"],[15,"fit","adj. 健康的，适合的 v. （使）适合，安装"],[15,"five","num. 五 n. 五个"],[15,"fix","v. 修理；安装；确定，决定"],[15,"flag","n. 旗；标志；旗舰"],[15,"flight","n. 航班；楼梯的一段"],[15,"flood","n. 洪水 v. 淹没，使泛滥"],[15,"floor","n. 地面，地板；（楼房的）层"],[15,"flow","v. 流动"],[15,"flower","n. 花"],[15,"fly","n. 飞行；苍蝇"],[15,"fly","（flew, flown）v. （鸟、飞机）飞；（人乘飞机）飞行；（旗子等）飘动；空运（乘客，货物等）；放（风筝、飞机模型等）"],[15,"fog","n. 雾"],[15,"foggy","adj. 多雾的"],[15,"fold","v. 折叠；合拢"],[15,"follow","v. 跟随；仿效；跟得上"],[15,"fond","adj. 喜爱的，爱好的"],[15,"food","n. 食物，食品"],[15,"fool","n. 傻瓜，蠢人"],[15,"foolish","adj. 愚蠢的，傻的"],[15,"foot","（复 feet）n. 足，脚；英尺"],[15,"football","n. （英式）足球；（美式）橄榄球"],[15,"for","prep. 为了……；向……，往……；与……交换；防备……；适合……；因为……；在……期间；对于……；对……来说 conj. 因为，由于"],[15,"force","v. 强迫，迫使"],[15,"foreign","adj. 外国的"],[15,"foreigner","n. 外国人"],[15,"forest","n. 森林"],[15,"forever","adv. 永远；永恒的"],[15,"forget","（forgot, forgotten）v. 忘记；忘掉"],[15,"forgive","（forgave, forgiven）v. 原谅，宽恕"],[15,"fork","n. 叉，餐叉"],[15,"form","n. 表格；形式；结构"],[15,"formal","adj. 正式的；形式的；合礼节的"],[15,"former","adj. 以前的，从前的"],[16,"forty/four","四十/四"],[16,"forward","adv. 将来，今后；向前，前进"],[16,"France","n. 法国"],[16,"French","n. 法语 adj. 法国的；法语的"],[16,"free","adj. 自由的，空闲的；免费的"],[16,"fresh","adj. 新鲜的"],[16,"Friday","n. 星期五"],[16,"fridge","=refrigerator n. 冰箱"],[16,"friend","n. 朋友"],[16,"friendly","adj. 友好的"],[16,"friendship","n. 友谊，友情"],[16,"from","prep. 从；从……起；距；来自"],[16,"front","adj. 前面的；前部的 n. 前面；前部；前线"],[16,"fruit","n. 水果；果实"],[16,"fuel","n. 燃料"],[16,"full","adj. 满的，充满的；完全的"],[16,"fun","n. 有趣的事，娱乐，玩笑"],[16,"function","n. 功能；职责"],[16,"fund","n. 基金；贮藏；现款"],[16,"funny","adj. 有趣的，滑稽可笑的"],[16,"future","n. 将来 adj. 未来的，将来的"],[16,"gain","v. 获得"],[16,"game","n. 游戏；运动；比赛"],[16,"gap","n. 缺口，裂口；山峡；间隙"],[16,"garage","n. 汽车间（库）"],[16,"garden","n. 花园，果园，菜园"],[16,"gas","n. 煤气"],[16,"gate","n. 大门"],[16,"gather","v. 聚集；采集"],[16,"general","adj. 总的；普遍的 n. 将军"],[16,"generation","n. 代，一代"],[16,"gentleman","n. 绅士，先生；有身份、有教养的人"],[16,"German","adj. 德国的 n. 德国人，德语"],[16,"Germany","n. 德国"],[16,"get","(got, got) v. 成为；得到；具有；到达"],[16,"gift","n. 赠品；礼物"],[16,"girl","n. 女孩"],[16,"give","(gave, given) v. 给；递给；付出；给予"],[16,"glad","adj. 高兴的；乐意的"],[16,"glass","n. 玻璃杯；玻璃；（复）眼镜"],[16,"glove","n. 手套"],[16,"goal","n. 目标，目的，目的地；球门；进球得分"],[16,"god","n. 神，（大写）上帝"],[16,"golden","adj. 金（制）的；金黄色的"],[16,"good","（比较级 better，最高级 best）adj. 好；良好"],[17,"goodbye","int. & n. 再见"],[17,"goods","n. 货物"],[17,"government","n. 政府"],[17,"grade","n. 等级；（中小学的）学年；成绩，分数"],[17,"great","adj. 伟大的；重要的；好极了 adv. （口语）好极了，很好"],[17,"green","adj. 绿色的；青的 n. 绿色"],[17,"greet","v. 问候；致意"],[17,"grey / gray","adj. 灰色的；灰白的"],[17,"ground","n. 地面"],[17,"group","n. 组，群"],[17,"grow","(grew, grown) v. 生长；发育；种植；变成"],[17,"guess","v. 猜"],[17,"guest","n. 客人，宾客"],[17,"guide","n. 向导，导游者"],[17,"guitar","n. 吉他，六弦琴"],[17,"gym","=gymnasium n. 体操；体育馆；健身房"],[17,"habit","n. 习惯，习性"],[17,"hair","n. 头发"],[17,"hairdresser","n. 理发师"],[17,"half","adj. & n. 半，一半，半个"],[17,"hall","n. 大厅，会堂，礼堂；过道"],[17,"hamburger","n. 汉堡包"],[17,"hand","n. 手；指针 v. 递；给；交付"],[17,"handle","n. 柄，把 v. 处理"],[17,"handsome","adj. 英俊的"],[17,"happen","v. （偶然）发生"],[17,"happy","adj. 幸福的；快乐的，高兴的"],[17,"hard","adv. 努力地；使劲；猛烈地 adj. 硬的，困难的"],[17,"hardly","adv. 几乎不"],[17,"hardworking","adj. 努力的；勤奋的"],[17,"harm","n. & v. 伤害；损伤"],[17,"harmful","adj. 有害的；致伤的"],[17,"hat","n. 帽子（一般指有边的）；礼帽"],[17,"hate","v. & n. 恨，讨厌"],[17,"have","(had, had) v. 有；吃；喝；进行；经受"],[17,"he","pron. 他"],[17,"head","n. 头；头脑（像）；才智；首脑；源头；标题 adj. 头部的；主要的；首席的 v. 率领；加标题；用头顶；出发；（船等）驶向"],[17,"headache","n. 头疼"],[17,"health","n. 健康，卫生"],[17,"healthy","adj. 健康的，健壮的"],[18,"hear","(heard, heard) v. 听见；听说，得知"],[18,"heart","n. 心；心脏；纸牌中的红桃"],[18,"heat","n. 热 v. 把……加热"],[18,"heavy","adj. 重的"],[18,"height","n. 高，高度"],[18,"hello","int. 喂；你好（表示打招呼，问候或唤起注意）"],[18,"help","n. & v. 帮助，帮忙"],[18,"helpful","adj. 有帮助的，有益的"],[18,"her","pron. 她（宾格），她的"],[18,"hide","(hid, hidden) v. 把……藏起来，隐藏"],[18,"high","adj. 高的；高度的 adv. 高地"],[18,"highway","n. 公路"],[18,"hiking","n. 远足 v. 徒步旅行"],[18,"hill","n. 小山；丘陵；土堆；斜坡"],[18,"him","pron. 他（宾格）"],[18,"himself","pron. 他自己"],[18,"hire","v. 租用"],[18,"his","pron. 他的"],[18,"history","n. 历史，历史学"],[18,"hit","(hit, hit) n. & v. 打，撞，击中"],[18,"hobby","n. 业余爱好，嗜好"],[18,"hold","(held, held) v. 拿；抱；握住；举行；进行"],[18,"hole","n. 洞，坑"],[18,"holiday","n. 假日；假期"],[18,"home","n. 家 adv. 到家；回家"],[18,"homework","n. 家庭作业"],[18,"honest","adj. 诚实的，正直的"],[18,"honour","（美 honor） n. 荣誉 v. 尊敬，给予荣誉"],[18,"hope","n. & v. 希望"],[18,"horse","n. 马"],[18,"hospital","n. 医院"],[18,"host","n. 主人；节目主持人 v. 做主人招待"],[18,"hot","adj. 热的"],[18,"hotel","n. 旅馆，饭店，宾馆"],[18,"hour","n. 小时"],[18,"house","n. 房子；住宅"],[18,"housewife","n. 家庭主妇"],[18,"housework","n. 家务劳动"],[18,"how","adv. 怎样，如何；多少；多么"],[18,"however","adv. 可是，然而，可是，尽管如此"],[18,"huge","adj. 巨大的，庞大的"],[18,"human","adj. 人的，人类的 n. 人"],[18,"humor","n. 幽默"],[18,"hundred","num. 一百 n. 数以百计；许多"],[19,"hungry","adj. （饥）饿的"],[19,"hurry","v. 赶快；急忙"],[19,"hurried","adj. 匆忙（完成）的"],[19,"hurt","(hurt, hurt) v. 伤害，受伤；伤人感情"],[19,"husband","n. 丈夫"],[19,"ice","n. 冰"],[19,"ice-cream","n. 冰淇淋"],[19,"idea","n. 主意，意见，打算，想法"],[19,"if","conj. 如果，假使；是否，是不是"],[19,"ill","adj. 有病的；不健康的"],[19,"illness","n. 疾病"],[19,"import","v. & n. 进口，输入"],[19,"important","adj. 重要的"],[19,"impossible","adj. 不可能的"],[19,"improve","v. 改进，更新"],[19,"include","v. 包含，包括"],[19,"income","n. 收入，所得"],[19,"increase","v. & n. 增加"],[19,"indeed","adj. 确实；实在"],[19,"industry","n. 产业"],[19,"inform","v. 报告；知会，通知"],[19,"informal","adj. 非正式的"],[19,"information","n. 信息"],[19,"ink","n. 墨水；墨汁 vt. 给……上墨"],[19,"inside","prep. 在……里面 adv. 在里面"],[19,"instead","adv. 代替，顶替"],[19,"interest","n. 兴趣，趣味；利息"],[19,"interesting","adj. 有趣的"],[19,"international","adj. 国际的"],[19,"internet","n. 互联网，因特网"],[19,"interview","n. & v. 采访，会见，面试"],[19,"into","prep. 到……里；向内；变成"],[19,"introduce","v. 介绍"],[19,"invent","v. 发明，创造"],[19,"invite","v. 邀请，招待"],[19,"iron","n. 铁，熨斗 v. 熨烫"],[19,"island","n. 岛"],[19,"IT","(= information technology) 信息技术"],[19,"Italy","n. 意大利"],[19,"itself","pron. 它自己"],[19,"jacket","n. 短上衣，夹克衫"],[19,"jam","n. 果酱；阻塞"],[19,"January","n. 一月"],[20,"Japan","n. 日本"],[20,"Japanese","n. 日本人；日语 adj. 日本的"],[20,"jeans","n. 牛仔裤"],[20,"job","n. （一份）工作"],[20,"jogging","n. 慢跑"],[20,"join","v. 参加，加入；连接；会合"],[20,"joke","n. 笑话"],[20,"journey","n. 旅行，路程"],[20,"joy","n. 欢乐，高兴，乐趣"],[20,"judge","n. 裁判；审判员；法官 v. 判断，断定"],[20,"juice","n. 汁，液"],[20,"jump","n. 跳跃；跳变 v. 跳跃；惊起；猛扑"],[20,"June","n. 六月"],[20,"just","adv. 刚才；恰好；不过；仅 adj. 公正的"],[20,"keep","(kept, kept) v. 保持；保存；继续不断；培育，饲养"],[20,"key","n. 钥匙；答案；键；关键"],[20,"kid","n. 小孩"],[20,"kill","v. 杀死，弄死"],[20,"kilogram","n. 千克"],[20,"kilometre","n. 千米（公里）"],[20,"kind","n. 种；类 adj. 善良的，友好的"],[20,"king","n. 国王"],[20,"kiss","n. & v. 吻，亲吻"],[20,"kitchen","n. 厨房"],[20,"kite","n. 风筝"],[20,"knife","（复 knives） n. 小刀；匕首；刀片"],[20,"knock","n. & v. 敲；打；击"],[20,"know","(knew, known) v. 知道，了解；认识；懂得"],[20,"knowledge","n. 知识，学问"],[20,"lab","= laboratory n. 实验室"],[20,"label","n. 标签；签条 vt. 贴标签"],[20,"labour","（美 labor） n. 劳动"],[20,"lady","n. 女士，夫人"],[20,"lake","n. 湖"],[20,"lamp","n. 灯，油灯；光源"],[20,"land","n. 陆地；土地 v. 登岸（陆）；降落"],[20,"language","n. 语言"],[20,"laptop","n. 手提电脑"],[20,"large","adj. 大的；巨大的"],[20,"last","adj. 最近刚过去的；最后的 adv. 最近刚过去；最后地 n. 最后 v. 持续"],[20,"late","adj. 晚的，迟的 adv. 晚地，迟地"],[21,"later","adv. 后来；过后；过一会儿"],[21,"latest","adj. 最迟的；最新的"],[21,"latter","adj. 后来的；近来的；现今的；后者的；末尾的"],[21,"laugh","n. & v. 笑，大笑；嘲笑"],[21,"law","n. 法律，法令；定律"],[21,"lawyer","n. 律师"],[21,"lay","(laid, laid) v. 放，搁"],[21,"lazy","adj. 懒惰的"],[21,"lead","(led, led) v. 领导，带领"],[21,"leader","n. 领袖，领导人"],[21,"leaf","（复 leaves） n. （树，菜）叶"],[21,"lean","v. 倾斜；侧身"],[21,"learn","(learnt, learnt; learned, learned) v. 学，学习，学会"],[21,"least","n. 最少，最少量"],[21,"leave","(left, left) v. 离开；把……留下，剩下"],[21,"left","adj. 左边的 adv. 向左 n. 左，左边"],[21,"leg","n. 腿；腿脚；支柱"],[21,"lend","(lent, lent) v. 借（出），把……借给"],[21,"less","adj. （little 的比较级）少于；较不重要的"],[21,"lesson","n. 课；功课；教训"],[21,"let","(let, let) v. 让"],[21,"letter","n. 信；字母"],[21,"level","n. 水平线，水平"],[21,"library","n. 图书馆，图书室"],[21,"lie","n. 谎言 v. 说谎"],[21,"lie","(lay, lain) v. 躺；卧；平放；位于"],[21,"life","（复 lives） n. 生命；生涯；生活；人生；生物"],[21,"lift","v. 举起，抬起 n. （英）电梯"],[21,"light","n. 光，光亮；灯，灯光 v. 点（火），点燃 adj. 明亮的；轻的；浅色的"],[21,"like","prep. 像，跟……一样 v. 喜欢，喜爱"],[21,"likely","adj. 很可能的"],[21,"limit","v. 限制；减少"],[21,"line","n. 绳索，线 v. 画线于，（使）成行"],[21,"list","n. 一览表，清单"],[21,"listen","v. 听，仔细听"],[21,"little","(less, least) adj. 小的，少的 adv. 稍许 n. 一点"],[21,"live","v. 生活 adj. 活的，活着的，现场（直播）的"],[21,"lively","adj. 活泼的；充满生气的"],[21,"living","adj. 活的；生动的"],[21,"local","adj. 当地的；地方的"],[22,"lock","n. 锁 v. 锁，锁上"],[22,"lonely","adj. 孤独的，寂寞的"],[22,"long","adj. 长的，远 adv. 长久"],[22,"look","n. 看，瞧 v. 看，观看"],[22,"loss","n. 丧失；损耗"],[22,"loud","adj. 大声的"],[22,"love","n. & v. 爱；热爱；喜欢"],[22,"lovely","adj. 美好的，可爱的"],[22,"low","adj. & adv. 低；矮"],[22,"luck","n. 运气，好运"],[22,"lucky","adj. 运气好的，侥幸的"],[22,"luckily","adv. 幸运的是；幸好"],[22,"luggage","n. （总称）行李"],[22,"lunch","n. 午餐，午饭"],[22,"machine","n. 机器"],[22,"mad","adj. 发疯的；生气的"],[22,"madam","n. 夫人，女士"],[22,"magazine","n. 杂志"],[22,"mail","n. 邮政，邮递 v. （美）邮寄"],[22,"mailbox","n. 邮箱"],[22,"main","adj. 主要的"],[22,"major","adj. 较大的；主要的"],[22,"make","(made, made) v. 制造，做；使得"],[22,"male","adj. 男（性）的；雄的"],[22,"man","（复 men） n. 成年男人；人，人类"],[22,"manage","v. 管理；设法对付"],[22,"manager","n. 经理"],[22,"many","(more, most) pron. 许多人（或物） adj. 许多的"],[22,"map","n. 地图"],[22,"March","n. 三月"],[22,"mark","n. 痕迹；记号；商标 v. 做记号；标价"],[22,"market","n. 市场，集市"],[22,"marry","v. （使）成婚，结婚"],[22,"mask","n. 面具；面罩 vt. 掩饰；掩藏"],[22,"match","v. 使相配，使成对 n. 比赛，竞赛；火柴"],[22,"material","n. 材料，原料"],[22,"maths（英口语）/ math（美口语）= mathematics","n. （通常作单数用）数学"],[22,"matter","v. 要紧；有重大关系 n. 事情；问题"],[22,"may","modal v. 可以；也许，可能"],[22,"May","n. 五月"],[22,"maybe","adv. 可能，大概，也许"],[22,"meal","n. 一餐（饭）"],[22,"mean","(meant, meant) v. 意思是，意指"],[23,"meaning","n. 意思，含义"],[23,"measure","v. 量"],[23,"meat","n. (猪、牛、羊等的)肉"],[23,"mechanic","n. 机械工；技工"],[23,"medical","adj. 医学的，医疗的"],[23,"medicine","n. 药"],[23,"meet","(met, met) v. 遇见，见到 n. 会；集会"],[23,"meeting","n. 会；集会；会见；汇合点"],[23,"member","n. 成员，会员"],[23,"memory","n. 回忆，记忆"],[23,"mention","n. 提及；记载 v. 提到，说起；提名表扬"],[23,"menu","n. 菜单"],[23,"message","n. 消息，音信"],[23,"method","n. 方法，办法"],[23,"metre","(美 meter) n. 米，公尺"],[23,"microphone","n. 麦克风；话筒"],[23,"microwave","n. (通信)微波"],[23,"middle","n. 中间；当中；中级的"],[23,"midnight","n. 午夜"],[23,"mile","n. 英里"],[23,"milk","n. 牛奶 v. 挤奶"],[23,"million","num. 一百万"],[23,"mind","n. 思想，想法 v. 介意，关心"],[23,"mine","n. 矿藏，矿山 v. 开采(矿物) pron. 我的"],[23,"mineral water","矿泉水"],[23,"miniskirt","n. 超短裙；迷你裙"],[23,"minute","n. 分钟；一会儿，瞬间"],[23,"miss","v. 失去，错过，缺"],[23,"Miss","n. 小姐"],[23,"mistake","(mistook, mistaken) n. 错误 v. 弄错"],[23,"mix","v. 混合，搅拌"],[23,"mobile","adj. 移动的；富流动性的；自由的"],[23,"model","n. 模型，原形；范例；模范"],[23,"modern","adj. 现代的"],[23,"moment","n. 片刻，瞬间"],[23,"Monday","n. 星期一"],[23,"money","n. 钱；货币"],[23,"month","n. 月，月份"],[23,"moon","n. 月球；月光；月状物"],[23,"more","adv. 更；更强，更多 det. & pron. 更多的；更大的"],[23,"morning","n. 早晨，上午"],[23,"Moscow","n. 莫斯科"],[24,"most","det. & pron. (数量上)最多，最大；大多数；几乎所有 adv. 最；(程度上)最大，最多，最高；非常；极其；完全"],[24,"motel","n. 汽车旅馆"],[24,"mother","n. 母亲"],[24,"motor","n. 发动机；内燃机；电动机"],[24,"mountain","n. 山，山脉"],[24,"mouth","n. 嘴，口"],[24,"move","v. 移动，搬动，搬家"],[24,"movement","n. 运动，活动"],[24,"movie","n. (口语)电影"],[24,"Mr.","(mister) n. 先生(用于姓名前)"],[24,"Mrs.","(mistress) n. 夫人，太太(称呼已婚妇女)"],[24,"Ms.","n. 女士(用在婚姻状况不明的女子姓名前)"],[24,"much","(比较级 more，最高级 most) adj. 许多的，大量的 adv. 非常；更加 n. 许多，大量，非常"],[24,"museum","n. 博物馆，博物院"],[24,"music","n. 音乐，乐曲"],[24,"must","modal 必须，应当；必定是"],[24,"my","pron. 我的"],[24,"myself","pron. 我自己"],[24,"name","n. 名字，姓名，名称 v. 命名，名叫"],[24,"narrow","adj. 狭窄的"],[24,"nation","n. 民族，国家"],[24,"national","adj. 国家的，全国性的，民族的"],[24,"native","adj. 本土的，本国的"],[24,"nature","n. 自然，性质，种类"],[24,"near","adj. 近的 adv. 附近，邻近 prep. 在……附近"],[24,"nearly","adv. 将近，几乎"],[24,"necessary","adj. 必需的，必要的"],[24,"neck","n. 颈，脖子"],[24,"need","n. 需要，需求 v. 需要，必须"],[24,"neighbour","(美 neighbor) n. 邻居，邻人"],[24,"neither","adj. (两者)都不；也不"],[24,"nervous","adj. 紧张不安的"],[24,"network","n. 网络，网状系统"],[24,"never","adv. 绝不，从来没有"],[24,"news","n. 新闻，消息"],[24,"newspaper","n. 报纸"],[24,"next","adj. 最近的，紧挨着的，隔壁的；下一次 adv. 随后，然后，下一步 n. 下一个人（东西）"],[25,"nice","adj. 令人愉快的；好的，漂亮的"],[25,"night","n. 夜；夜间"],[25,"nine/ninth","九/第九"],[25,"nobody","n. 渺小人物 pron. 没有人，谁也不"],[25,"nod","v. 点头"],[25,"noise","n. 声音，噪声，喧闹声"],[25,"noisy","adj. 喧闹的，嘈杂的"],[25,"none","pron. 无任何东西或人，无一人"],[25,"noodle","n. 面条"],[25,"nor","conj. 也不"],[25,"normal","n. & adj. 正常的(状态)"],[25,"north","adj. 北的；朝北的；从北来的 adv. 向(在、从)北方 n. 北；北方；北部"],[25,"northern","adj. 北方的，北部的"],[25,"nose","n. 鼻"],[25,"not","adv. 不，没"],[25,"note","n. 便条，笔记 v. 记下"],[25,"notebook","n. 笔记簿"],[25,"nothing","n. 没有东西，没有什么 adv. 一点也不"],[25,"notice","n. 布告，通告；注意 v. 注意，注意到"],[25,"novel","n. (长篇)小说"],[25,"November","n. 十一月"],[25,"now","adv. 现在"],[25,"nowadays","adv. 当今，现在"],[25,"number","n. 数，数字，号码；数量"],[25,"nurse","n. 护士；保育员"],[25,"obey","v. 服从，顺从，听从"],[25,"object","n. 物，物体；宾语"],[25,"obvious","adj. 明显的；明白的"],[25,"ocean","n. 海洋"],[25,"o'clock","n. 点钟"],[25,"October","n. 十月"],[25,"of","prep. (表所属，数量，)……的"],[25,"off","prep. 离开，脱离，(走)开 adv. 离开"],[25,"offer","n. & v. 提供；建议"],[25,"office","n. 办公室"],[25,"officer","n. 军官；公务员，官员；警察，警官"],[25,"official","n. 官员，高级职员"],[25,"often","adv. 经常，常常"],[26,"oh","int. 哦！啊！"],[26,"oil","n. 油"],[26,"OK","adj. 可以的；很好的"],[26,"old","adj. 老的，旧的"],[26,"once","n. & adv. 一次，一度，从前 conj. 一旦"],[26,"one","num. 一"],[26,"oneself","pron. 自己；自身"],[26,"onion","n. 洋葱"],[26,"online","n. 联机，在线"],[26,"only","adj. 唯一的，仅有的 adv. 仅仅，只，才"],[26,"open","adj. 开着的，开的 v. 开，打开"],[26,"opera","n. 歌剧"],[26,"operate","v. 做手术，运转；实施，负责，经营"],[26,"operation","n. 手术，操作"],[26,"operator","n. 接线员"],[26,"opinion","n. 看法，见解"],[26,"opportunity","n. 机会；时机"],[26,"or","conj. 或；就是；否则"],[26,"oral","adj. 口语的"],[26,"orange","n. 橘子，橙子，橘汁 adj. 橘色的，橙色的"],[26,"order","n. 顺序 v. 订购，定货；点菜"],[26,"ordinary","adj. 普通的，平常的"],[26,"organise","(美 organize) v. 组织"],[26,"organization","n. 组织，机构"],[26,"original","adj. 最初的"],[26,"other","pron. 别人，别的东西 adj. 别的，另外的"],[26,"otherwise","adv. 要不然，否则，另样"],[26,"ought","aux./v. 应该(指道义上有责任)，应当"],[26,"our","pron. 我们的"],[26,"ours","pron. 我们的"],[26,"ourselves","pron. 我们自己"],[26,"out","adv. 出外；在外，向外；熄"],[26,"outdoor","adv. 在户外，在野外"],[26,"outgoing","adj. 爱交际的，外向的"],[26,"outside","n. 外面 adv. 在外面；向外面 prep. 在……外"],[26,"over","prep. 在……上方，越过，遍及 adv. 越过"],[26,"own","adj. 自己的 v. 拥有、所有"],[26,"owner","n. 物主，所有人"],[26,"pack","n. 包，捆；（猎犬、野兽等的）一群 v. 打包"],[27,"package","n. 一包，一袋"],[27,"page","n. 页，页码"],[27,"paint","n. 油漆 v. 油漆，粉刷，绘画"],[27,"painter","n. 绘画者，(油)画家"],[27,"painting","n. 油画，水彩画"],[27,"pan","n. 平底锅，盘子，盆子"],[27,"paper","n. 纸；报纸"],[27,"pardon","n. 原谅，宽恕，对不起"],[27,"parent","n. 父(母)，双亲"],[27,"park","n. 公园 v. 停放(汽车)"],[27,"part","n. 部分；成分；角色；部件；零件 adj. 局部的；部分的 v. 分离；分开；分割"],[27,"participate","v. 参与，参加；分享，分担"],[27,"partner","n. 搭档，合作者"],[27,"part-time","部分时间的；兼职的"],[27,"party","n. 聚会，晚会；党派"],[27,"pass","v. 传，递；经过；通过"],[27,"passage","n. (文章等的)一节，一段；通道；走廊"],[27,"passenger","n. 乘客，旅客"],[27,"passport","n. 护照"],[27,"password","n. 暗语；暗号；密码"],[27,"past","adj. 过去的 n. 过去，昔日，往事 prep. 过…… adv. 从一侧到另一侧"],[27,"patient","n. 病人 adj. 耐心的"],[27,"pay","(paid, paid) v. 付钱，给……报酬 n. 工资"],[27,"peace","n. 和平"],[27,"pear","n. 梨子，梨树"],[27,"peel","v. 剥；剥(水果、蔬菜等的)皮；n. 果皮"],[27,"pen","n. 钢笔，笔"],[27,"pencil","n. 铅笔"],[27,"people","n. 人，人们；人民"],[27,"percent","n. 百分之……"],[27,"perfect","adj. 完美的，极好的"],[27,"perform","v. 做；施行；演出"],[27,"perhaps","adv. 可能，或"],[27,"period","n. 时期，时代"],[27,"permit","v. 许可，允许；执照 n. 许可证"],[27,"person","n. 人"],[27,"personal","adj. 个人的，私人的"],[27,"pet","n. 宠物，爱畜"],[27,"phone","= telephone v. 打电话 n. 电话，电话机"],[28,"photo","=photograph n. 照片"],[28,"physical","adj. 身体的；物理的"],[28,"pick","v. 拾起，采集；挑选"],[28,"pickup","n. 改善；轻型货车 adj. 临时拼凑的"],[28,"picnic","n. & v. 野餐"],[28,"picture","n. 图片，画片，照片"],[28,"pie","n. 甜馅饼"],[28,"piece","n. 一块(片，张，件……)"],[28,"pig","n. 猪"],[28,"pink","adj. 粉红色的"],[28,"pioneer","n. 先锋，开拓者"],[28,"pipe","n. 管子，输送管"],[28,"pity","n. 怜悯，同情"],[28,"place","n. 地方，处所 v. 放置，安置，安排"],[28,"plan","n. & v. 计划，打算"],[28,"plane","n. 飞机"],[28,"plant","v. 种植，播种 n. 植物"],[28,"plate","n. 板；片；牌；盘子；盆子"],[28,"play","v. 玩；打(球)；游戏；播放 n. 玩耍，戏剧"],[28,"player","n. 比赛者；选手；游戏的人"],[28,"playground","n. 操场，运动场"],[28,"pleasant","adj. 令人愉快的，舒适的"],[28,"please","v. 请；使人高兴，使人满意"],[28,"pleased","adj. 高兴的"],[28,"pleasure","n. 高兴，愉快"],[28,"plenty","n. 充足，大量"],[28,"pocket","n. (衣服的)口袋"],[28,"point","v. 指，指向 n. 点；分数"],[28,"police","n. 警察，警务人员"],[28,"policeman","n. 警察"],[28,"polite","adj. 有礼貌的，有教养的"],[28,"pollution","n. 污染"],[28,"pool","n. 水塘，水池"],[28,"poor","adj. 贫穷的；可怜的；不好的，差的"],[28,"pop","= popular adj. (口语)大众的，通俗的"],[28,"popular","adj. 流行的，大众的，受欢迎的"],[28,"population","n. 人口，人数"],[28,"pork","n. 猪肉"],[28,"port","n. 港口，码头"],[28,"position","n. 位置"],[28,"possible","adj. 可能的"],[28,"post","n. 邮政，邮寄，邮件 v. 投寄；邮寄"],[29,"poster","n. 招贴画；海报；巨幅装饰画"],[29,"potato","n. 土豆，马铃薯"],[29,"pound","n. 磅(重量单位，等于0.454千克)"],[29,"power","n. 权力；能力；控制力 v. 驱动；推动"],[29,"powerful","adj. 效力大的，强有力的，强大的"],[29,"practical","adj. 实际的，适用的"],[29,"practice","n. 练习"],[29,"practise（美 practice）","v. 练习，实践"],[29,"praise","n. & v. 赞扬，表扬"],[29,"prefer","v. 宁愿(选择)，更喜欢"],[29,"prepare","v. 准备，预备；调制，配制"],[29,"present","adj. 出现的，出席的 n. 礼物，赠品 v. 呈奉"],[29,"presence","n. 在场；出席；存在"],[29,"presentation","n. 提交；授予；颁发；出示；提出"],[29,"preserve","vt. 保护；维护"],[29,"president","n. 总统；主席"],[29,"press","v. 压，榨，挤；压平"],[29,"pressure","n. 压迫，压力，压强"],[29,"pretty","adj. 漂亮的，俊俏的"],[29,"prevent","v. 防止，预防"],[29,"price","n. 价格，价钱"],[29,"print","v. 印刷"],[29,"printer","n. 印刷工；印刷商"],[29,"private","adj. 私人的"],[29,"prize","n. 奖赏，奖品"],[29,"probably","adv. 很可能，大概"],[29,"problem","n. 问题，难题"],[29,"produce","v. 生产；制造"],[29,"product","n. 产品"],[29,"production","n. 生产；制造"],[29,"professional","adj. 职业的；专业的；有职业的"],[29,"professor","n. 教授"],[29,"programme","(美 program) n. 节目；项目，"],[29,"progress","n. 进步，上进 v. 进展；进行"],[29,"project","n. 工程"],[29,"pronounce","v. 发音"],[29,"pronunciation","n. 发音"],[29,"proper","adj. 恰当的，合适的"],[29,"property","n. 所有物；财产；所有权；资产"],[30,"protect","v. 保护"],[30,"provide","v. 提供"],[30,"province","n. 省"],[30,"public","adj. 公共的，公众的 n. 公众"],[30,"pull","v. 拉，拖 n. 拉力，引力"],[30,"pumpkin","n. 南瓜"],[30,"punish","v. 惩罚，处罚"],[30,"pupil","n. (小)学生"],[30,"purple","n. 紫色 adj. 紫色的"],[30,"purpose","n. 目的，意图"],[30,"push","n. & v. 推"],[30,"put","v. 放，摆"],[30,"quality","n. 质量，性质"],[30,"quarter","n. 四分之一，一刻钟"],[30,"question","v. 询问 n. 问题"],[30,"quick","adj. 快；敏捷的；急剧的 adv. 快地；敏捷地；急剧地"],[30,"quiet","adj. 安静的；寂静的 adv. 完全，十分"],[30,"quite","adv. 相当地；相当"],[30,"race","n. 种族，民族 v. (速度)竞赛 n. 赛跑，竞赛"],[30,"radio","n. 无线电，收音机"],[30,"rail","n. 栏杆；扶手"],[30,"railway","n. 铁路；铁道"],[30,"rain","n. 雨，雨水 v. 下雨"],[30,"raincoat","n. 雨衣"],[30,"rainy","adj. 下雨的；多雨的"],[30,"raise","v. 使升高；饲养"],[30,"rapid","adj. 快的，迅速的"],[30,"rate","n. 比率，率；速度"],[30,"rather","adv. 相当，宁可"],[30,"raw","adj. 未经加工的；生的；原始的"],[30,"reach","v. 到达，伸手(脚等)够到"],[30,"read","v. 读；朗读"],[30,"ready","adj. 准备好的"],[30,"real","adj. 真实的，确实的"],[30,"realise（美 realize）","v. 认识到，实现"],[30,"really","adv. 真正地；到底；确实"],[30,"reason","v. 评理；劝说 n. 理由，原因"],[30,"reasonable","adj. 合乎情理的"],[30,"receipt","n. 收据，收条"],[30,"receive","v. 收到，得到"],[30,"recent","adj. 近来的，最近的"],[30,"reception","n. 接待，招待"],[31,"recognise","v. 认出，"],[31,"record","n. 记录；唱片 v. 录制，记录"],[31,"recover","v. 痊愈；恢复"],[31,"recycle","v. 回收；再循环"],[31,"red","n. 红色 adj. 红色的"],[31,"reduce","v. 减少；缩小(尺寸、数量、价格等)"],[31,"refuse","v. 拒绝，不愿"],[31,"regret","n. & v. 可惜，遗憾；痛惜；哀悼"],[31,"regular","adj. 规则的，经常"],[31,"reject","v. 抛弃；拒收；拒绝"],[31,"relation","n. 关系；亲属"],[31,"relax","v. (使)放松，轻松"],[31,"relay","n. 替班；接力赛跑"],[31,"remain","v. 余下，留下；保持，仍是"],[31,"remember","v. 记得，想起"],[31,"remind","v. 提醒，使记起"],[31,"rent","n. & v. 租借，租用"],[31,"repair","n. & v. 修理；修补"],[31,"repeat","v. 重说，重做"],[31,"reply","n. 回答，答复"],[31,"report","n. & v. 报道，报告"],[31,"reporter","n. 记者，新闻通讯员"],[31,"represent","v. 代表；表示"],[31,"request","v. 请求；要求；邀请"],[31,"require","v. 需求；要求"],[31,"research","n. 研究，调查"],[31,"reserve","n. 储备(量)，储藏(量)"],[31,"reset","vt. 调整；重新设置"],[31,"respect","v. & n. 尊敬，尊重"],[31,"responsible","adj. 有责任的；负责任的；负责的"],[31,"rest","n. 休息；剩余的部分 v. 休息，歇息"],[31,"restaurant","n. 饭馆，饭店"],[31,"result","n. 结果，效果"],[31,"resume","n. 摘要，概略；个人简历"],[31,"retail","n. 零售，零卖 v. 零售，零卖"],[31,"retell","v. 重讲，重复，复述"],[31,"return","v. 归还"],[31,"reuse","vt. 重新使用，再使用 n. 再用，重新使用"],[31,"review","v. 回顾；复习 n. 复查；复习；评论"],[31,"revision","n. 修订；复习"],[31,"reward","n. 奖赏"],[32,"rewarding","v. 奖励；奖赏 adj. 有益的；值得做的"],[32,"rice","n. 稻米；米饭"],[32,"rich","adj. 富裕的，有钱的"],[32,"ride","v. 骑；乘车 n. 乘车旅行"],[32,"right","n. 权利 adj. 对，正确的；右，右边的 adv. 正确地，恰恰，完全地"],[32,"ring","v. 响；打电话 n. 电话；环形物"],[32,"rise","v. 上升，上涨"],[32,"risk","n. 危险"],[32,"river","n. 江；河；水道；巨流"],[32,"road","n. 路，道路"],[32,"roast","v. 烤(肉)"],[32,"rock","n. 岩石，大石头 v. 摇，摇晃"],[32,"role","n. 角色"],[32,"roll","v. 打滚；滚动"],[32,"romantic","adj. 浪漫的；传奇性的"],[32,"room","n. 房间，室；空间；地方"],[32,"rose","n. 玫瑰花"],[32,"round","adv. 转过来 prep. 环绕一周，围着 adj. 圆的；球形的"],[32,"row","n. (一)排，(一)行 v. 划船"],[32,"rude","adj. 粗鲁的；无礼的"],[32,"rule","n. 规则，规定 v. 统治；支配"],[32,"run","v. 跑，奔跑；(颜色)褪色"],[32,"rush","v. 冲，奔跑"],[32,"Russia","n. 俄罗斯"],[32,"Russian","n. 俄罗斯人；俄语 adj. 俄罗斯的"],[32,"sad","adj. (使人)悲伤的"],[32,"safe","adj. 安全的 n. 保险柜"],[32,"safety","n. 安全，保险"],[32,"sail","n. 航行 v. 航行，开航"],[32,"sailor","n. 水手，海员"],[32,"salad","n. 色拉(西餐中的一种凉拌菜)"],[32,"salary","n. 薪金，薪水"],[32,"sale","n. 卖，出售"],[32,"salesman","n. 业务员；销售员"],[32,"salt","n. 盐"],[32,"same","pron. 同样的事 adj. 同样的，同一的"],[32,"sand","n. 沙，沙子"],[32,"sandstorm","n. 沙暴"],[32,"sandwich","n. 三明治(夹心面包片)"],[32,"satisfy","v. 满足，使满意"],[32,"Saturday","n. 星期六"],[33,"sausage","n. 香肠，腊肠"],[33,"save","v. 救，挽救，节省"],[33,"say","v. 说，讲"],[33,"scene","n. (戏剧、电影等的)一场，场景，布景"],[33,"scenery","n. 景色(总称)"],[33,"scenic","adj. 风景优美的"],[33,"schedule","n. 时刻表 v. 安排时间表"],[33,"school","n. 学校"],[33,"science","n. 科学，自然科学"],[33,"scientist","n. 科学家"],[33,"screen","n. 屏幕，荧光屏"],[33,"sea","n. 海，海洋"],[33,"search","n. & v. 搜寻，搜查"],[33,"season","n. 季；季节"],[33,"seat","n. 座位，座"],[33,"second","n. 秒 num. 第二 adj. 第二的"],[33,"second hand","二手的"],[33,"secret","n. 秘密，内情"],[33,"secretary","n. 秘书；书记"],[33,"see","v. 看见，看到；领会；拜会"],[33,"seed","n. 种子"],[33,"seem","v. 似乎，好像"],[33,"seldom","adv. 很少，不常"],[33,"select","v. 选择，挑选，选拔"],[33,"sell","v. 卖，售"],[33,"send","v. 打发，派遣；送，邮寄"],[33,"sentence","n. 句子"],[33,"September","n. 九月"],[33,"serious","adj. 严肃的，严重的；认真的"],[33,"serve","v. 招待(顾客等)，服务"],[33,"service","n. 服务"],[33,"set","n. 装备，设备 v. 设置；释放，安置"],[33,"seven","num. 七"],[33,"several","pron. 几个，数个 adj. 若干"],[33,"sew","v. 缝；做针线活"],[33,"sex","n. 性别，性"],[33,"shake","v. (使)动摇，震动"],[33,"shall","modal 将要，会；……好吗"],[33,"shape","n. 形状，外形 v. 使成型，制造，塑造"],[33,"share","v. 分享，共同使用"],[33,"she","pron. 她"],[33,"sheep","n. (绵)羊；羊皮；驯服者"],[33,"sheet","n. 成幅的薄片，薄板"],[33,"shelf","n. 架子；搁板；格层；礁；大陆架"],[33,"shell","n. 壳；炮弹；弹夹 adj. 有壳的"],[34,"shine","n. 光泽 v. 发光"],[34,"ship","n. 船，轮船 v. 用船装运"],[34,"shirt","n. 男衬衫"],[34,"shock","v. 使震惊"],[34,"shoe","n. 鞋"],[34,"shoot","n. 嫩枝；苗；芽 v. 射击"],[34,"shop","v. 买东西 n. 商店，车间"],[34,"shopping","n. 购物 v. 去商店买"],[34,"short","adj. 短的；矮的"],[34,"shorts","n. 短裤；运动短裤"],[34,"should","modal 应当，应该，会"],[34,"shout","n. & v. 喊，高声呼喊"],[34,"shovel","n. 铲子；铲 v. 铲"],[34,"show","n. 展示，展览(会)；演出 v. 给……看"],[34,"shower","n. 阵雨；淋浴"],[34,"sick","adj. 有病的，患病的；(想)呕吐"],[34,"side","n. 边，旁边，面，侧面"],[34,"sidewalk","n. 人行道"],[34,"sight","n. 情景，风景；视力"],[34,"sign","n. 记号；迹象 v. 签(名)"],[34,"signal","n. 信号，暗号"],[34,"silk","n. (蚕)丝，丝织品"],[34,"silly","adj. 傻的，愚蠢的"],[34,"similar","adj. 相似的，像"],[34,"simple","adj. 简单的，简易的"],[34,"since","adv. 从那时以来 conj. 从……以来 prep. 从……以来"],[34,"Singapore","n. 新加坡"],[34,"sing","v. 唱，唱歌"],[34,"singer","n. 歌唱家，歌手"],[34,"single","adj. 单一的，单个的"],[34,"sir","n. 先生；阁下"],[34,"sister","n. 姐；妹"],[34,"sit","v. 坐"],[34,"site","n. 位置；地点；场所"],[34,"situation","n. 形势，情况"],[34,"six","num. 六"],[34,"size","n. 尺寸，大小"],[34,"skate","v. 溜冰，滑冰"],[34,"ski","n. 滑雪板；滑雪 v. 滑雪"],[34,"skill","n. 技能，技巧"],[34,"skill-training","技能训练"],[34,"skin","n. 皮，皮肤，兽皮"],[34,"skirt","n. 女裙"],[34,"sky","n. 天；天空"],[34,"sleep","n. 睡觉 v. 睡觉"],[34,"sleepy","adj. 想睡的，困倦的，瞌睡的"],[34,"slim","adj. 细长的；苗条的"],[34,"slow","adv. 慢慢地，缓慢地"],[34,"small","adj. 小的，少的"],[35,"smart","adj. 灵巧的，(人、服装等)时髦的，帅的"],[35,"smell","n. 气味 v. 嗅，闻到；发气味"],[35,"smile","n. & v. 微笑"],[35,"smoke","n. 烟 v. 冒烟；吸烟"],[35,"smoothly","adv. 平稳地；顺利地"],[35,"snow","n. 雪 v. 下雪"],[35,"snowman","雪人"],[35,"snowboarding","n. 单板滑雪；滑雪板"],[35,"snowy","adj. 雪(白)的；下雪的；多(积)雪的"],[35,"soap","n. 肥皂"],[35,"social","adj. 社会的；社交的"],[35,"sock","n. 短袜"],[35,"soft","adj. 软的，柔和的"],[35,"software","n. 软件"],[35,"soil","n. 土壤，土地"],[35,"soldier","n. 士兵，战士"],[35,"solution","n. 溶解；解决问题的方法"],[35,"solve","v. 解决，解答"],[35,"some","adv. 大约，稍微；有些 pron. 若干，一些，部分"],[35,"somebody","pron. 某人；有人；有名气的人"],[35,"something","pron. 某事；某物"],[35,"sometimes","adv. 有时"],[35,"son","n. 儿子"],[35,"song","n. 歌唱；歌曲"],[35,"soon","adv. 不久，很快，一会儿"],[35,"sorry","adj. 对不起，抱歉；难过的"],[35,"sort","v. 把……分类，拣选 n. 种类，类别"],[35,"sound","v. 听起来；发出声音 n. 声音"],[35,"soup","n. 汤"],[35,"sour","adj. 酸的；脾气坏的"],[35,"south","adj. 南(方)的；向南的；从南来的 adv. 在南方"],[35,"southwest","n. 西南"],[35,"space","n. 空间"],[35,"Spanish","adj. 西班牙的 n. 西班牙语"],[35,"spare","adj. 空闲的，多余的，剩余的 v. 抽出"],[35,"speak","v. 说，讲；谈话；发言"],[35,"special","adj. 特别的，专门的"],[35,"speech","n. 演讲"],[35,"speed","n. 速度 v. (使)加速"],[35,"spell","v. 拼写"],[35,"spend","v. 度过；花费(钱、时间等)"],[35,"spicy","adj. 辛辣的；加有香料的"],[36,"spit","v. 吐唾沫；吐痰"],[36,"splash","v. 泼洒；哗啦哗啦地溅 n. 落水声；溅泼声"],[36,"spoon","n. 匙，调羹"],[36,"sport","n. 体育运动，锻炼；(复，英)运动会"],[36,"sport wear","n. 运动装；运动服装"],[36,"spot","n. 斑点；污迹，污渍，脏点；(事物的)部分，方面"],[36,"spring","n. 春天，春季 n. 泉水，泉"],[36,"square","n. 广场 adj. 平方的；方形的"],[36,"staff","n. 全体职员"],[36,"stage","n. 舞台；阶段"],[36,"stair","n. 楼梯"],[36,"stamp","n. 邮票"],[36,"stand","v. 站"],[36,"standard","n. & adj. 标准(的)"],[36,"star","n. 星，恒星"],[36,"start","v. 开始，着手；出发"],[36,"state","n. 状态；情形；国家，(美国的)州"],[36,"station","n. 站，所，车站；电台"],[36,"stay","n. & v. 停留，逗留，待"],[36,"step","n. 脚步，台阶，梯级 v. 走；跨步"],[36,"stick","v. 粘住，钉住；坚持 n. 木棒（棍），枝条"],[36,"still","adj. 不动的，平静的 adv. 仍然，还"],[36,"stock","n. 股票"],[36,"stone","n. 石头，石料"],[36,"stop","n. 停；(停车)站 v. 停，停止，阻止"],[36,"store","n. 商店 v. 储藏，存储"],[36,"story","n. 故事，小说"],[36,"stove","n. 火炉"],[36,"straight","adj. 一直的，直的 adv. 一直地，直地"],[36,"strange","adj. 奇怪的，奇特的，陌生的"],[36,"stranger","n. 陌生人，外人"],[36,"street","n. 街，街道"],[36,"strength","n. 力量；力气"],[36,"strong","adj. 强(壮)的；坚固的；强烈的；坚强的"],[36,"strongly","adv. 强烈地；坚决地"],[36,"struggle","v. 斗争"],[36,"student","n. 学生"],[36,"study","v. 学习；研究 n. 书房"],[37,"stupid","adj. 愚蠢的，笨的"],[37,"subject","n. 题目；主题；学科；主语；主体"],[37,"subway","n. 地铁；地道；地下通道"],[37,"succeed","v. 成功"],[37,"success","n. 成功"],[37,"successful","adj. 成功的，有成就的"],[37,"such","det. & pron. （指上文）这样的，那样的，类似的；（指后文）这样的"],[37,"suddenly","adv. 突然地；出其不意地"],[37,"suffer","v. 受苦，遭受"],[37,"sugar","n. 糖"],[37,"suggest","v. 建议，提议"],[37,"suit","v. 适合 n. 一套（衣服）"],[37,"suitable","adj. 合适的，适宜的"],[37,"summer","n. 夏天，夏季"],[37,"sun","n. 太阳，阳光"],[37,"Sunday","n. 星期日；星期天"],[37,"sunny","adj. 晴朗的；阳光充足的"],[37,"supermarket","n. 超级市场"],[37,"supper","n. 晚餐，晚饭"],[37,"supply","v. & n. 供给，供应"],[37,"support","v. & n. 支持，赞助"],[37,"suppose","v. 猜想，假定，料想"],[37,"surf","v. 冲浪"],[37,"surprise","v. 使惊奇，使诧异 n. 惊奇，诧异"],[37,"survivor","n. 幸存者；生存者"],[37,"survey","v. & n. 查勘；调查"],[37,"sweater","n. 厚运动衫，毛衣"],[37,"sweep","v. 扫除，扫"],[37,"sweet","n. 甜食；蜜饯；甜点；糖果；芳香 adj. 甜的"],[37,"swim","n. 游泳 v. 游泳，游"],[37,"switch","n. 开关；电闸"],[37,"symbol","n. 象征，符号"],[37,"sympathy","n. 同情；怜悯"],[37,"symptom","n. 症状；征候；征兆"],[37,"system","n. 体系；系统"],[37,"table","n. 桌子，表格"],[37,"tail","n. （动物的）尾巴"],[37,"take","v. 拿走；做"],[38,"talk","n. & v. 谈话，讲话，演讲；交谈"],[38,"tall","adj. 高的"],[38,"tank","n. 水槽；油箱，大罐；坦克"],[38,"tape","n. 磁带；录音带"],[38,"task","n. 任务，工作"],[38,"taste","n. 品尝，尝味；味道 v. 品尝，尝味"],[38,"tax","v. & n. 抽税；税"],[38,"taxi","n. 出租汽车"],[38,"tea","n. 茶；茶叶"],[38,"teacher","n. 教师，教员"],[38,"teahouse","n. 茶室"],[38,"team","n. 队，组"],[38,"technician","n. 技术人员，技师"],[38,"technology","n. 技术"],[38,"teenager","n. （13~19岁的）青少年，少年"],[38,"telephone","v. 打电话 n. 电话"],[38,"television","n. 电视"],[38,"tell","v. 告诉；讲述；吩咐"],[38,"temperature","n. 温度"],[38,"ten","num. 十 n. 十个（人或物）；表示十的符号"],[38,"tennis","n. 网球"],[38,"term","n. 学期；术语；条款；项"],[38,"terrible","adj. 可怕的；糟糕的"],[38,"test","v. & n. 测试，考查，试验"],[38,"text","n. 文本，课文"],[38,"textbook","n. 课本，教科书"],[38,"than","conj. 比"],[38,"thank","v. 感谢，致谢，道谢 n. （复）感谢，谢意"],[38,"thankful","adj. 感激的"],[38,"that","adj. & pron. 那，那个 conj. 那个 adv. 那么"],[38,"theatre","n. （美 theater）剧场，戏院"],[38,"their","det. 他（或她、它）们的"],[38,"them","pron. 他/她/它们（宾格）"],[38,"theme","n. 题目；题；作文"],[38,"themselves","pron. 他/她/它们自己"],[38,"then","adv. 当时，那时；然后；那么"],[38,"there","int. 那！你瞧 adv. 在那里，到那里"],[38,"therefore","adv. 因此，所以"],[38,"these","det. & pron. 这些"],[38,"they","pron. 他（她）们；它们；人们"],[38,"thick","adj. 厚的，"],[38,"thin","adj. 薄的；瘦的；稀的"],[39,"thing","n. 东西；（复）物品，用品；事情，事件"],[39,"think","v. 想；认为；考虑"],[39,"thirsty","adj. 渴的；口渴的；渴望"],[39,"third/thirteen/thirty","第三/十三/三十"],[39,"this","det. & pron. 这，这个"],[39,"those","det. & pron. 那些"],[39,"though","conj. 虽然，可是"],[39,"thought","n. 思考，思想；念头"],[39,"thousand","num. 千，一千 n. 许许多多，数以千计"],[39,"three","n. 三；三个"],[39,"throat","n. 喉咙"],[39,"through","prep. 穿（通）过；从始至终 adv. 穿（通）过；自始至终，全部"],[39,"throughout","prep. 自始至终；遍及 adv. 始终；处处"],[39,"throw","v. 投，掷，扔"],[39,"thunderstorm","n. 雷电交加的暴风雨"],[39,"Thursday","n. 星期四"],[39,"ticket","n. 票；券"],[39,"tidy","adj. 整洁的，干净的 v. 弄整洁，弄干净"],[39,"tie","v. 系，拴，扎 n. 领带，绳子，结；关系"],[39,"tiger","n. 老虎"],[39,"till","conj./prep. 直到；直到……为止"],[39,"time","n. 时间；时期；钟点；次，回 v. 测定……的时间，记录……的时间"],[39,"tired","adj. 疲劳的，累的"],[39,"tiring","adj. 令人困倦的；累人的 v. （使）疲劳，疲倦"],[39,"title","n. 标题，题目"],[39,"toast","v. 为……举杯敬酒；为……干杯；烤（尤指面包） n. 烤面包片；吐司；干杯，祝酒"],[39,"today","adv. & n. 今天；现在，当前"],[39,"together","adv. 一起，共同"],[39,"toilet","n. 厕所"],[39,"tomato","n. 西红柿，番茄"],[39,"tomorrow","adv. & n. 明天"],[39,"ton","n. （质量单位）吨"],[39,"tonight","adv. & n. 今晚，今夜"],[39,"too","adv. 也，还；又；太，过分；很，非常"],[39,"tool","n. 工具，器具"],[39,"tooth","（复 teeth）n. 牙齿"],[39,"toothache","n. 牙痛"],[39,"toothbrush","n. 牙刷"],[39,"top","n. 顶部，（物体的）上面"],[39,"topic","n. 题目，话题"],[40,"total","adj. 总数的 n. 合计，v. 合计为"],[40,"touch","v. 触摸，接触"],[40,"tour","n. 参观，观光，旅行"],[40,"tourist","n. 旅行者，观光者"],[40,"toward","prep. 向，朝，对于"],[40,"tower","n. 塔"],[40,"town","n. 城镇，城"],[40,"toy","n. 玩具，玩物"],[40,"trade","n. 贸易 v. 用……进行交换"],[40,"traditional","adj. 传统的"],[40,"traffic","n. 交通，来往车辆"],[40,"trainee","n. 练习生；实习生；见习生"],[40,"trainer","n. 教练；驯兽师"],[40,"train","n. 火车 v. 培训，训练"],[40,"translate","v. 翻译"],[40,"trash","n. 废物；垃圾；劣质品 vt. 损坏；毁坏；抨击"],[40,"travel","n. & v. 旅行"],[40,"treat","vt. 对待；治疗 n. 款待；乐趣"],[40,"treatment","n. 治疗，疗法"],[40,"tree","n. 树"],[40,"trick","n. 诡计，把戏"],[40,"trip","n. 旅行，旅程"],[40,"trouble","v. 使苦恼，使忧虑 n. 问题，疾病"],[40,"trousers","n. 裤子，长裤"],[40,"truck","n. 卡车，运货车；车皮 v. 装车；用货车运"],[40,"trust","v. 相信，信任，信赖"],[40,"truth","n. 真理，事实，真相，实际情况"],[40,"try","v. 试，试图，努力"],[40,"T-shirt","n. T恤衫"],[40,"Tuesday","n. 星期二"],[40,"turn","v. 旋转，翻转，转变，转弯 n. 轮流"],[40,"twelfth/twelve/twentieth/twenty/two","第十二/十二/第二十/二十/二"],[40,"twice","adv. 两倍，两次"],[40,"type","v. 打字 n. 种类，类型"],[40,"ugly","adj. 丑陋的；难看的"],[40,"umbrella","n. 雨伞"],[40,"unbelievable","adj. 难以置信的；惊人的"],[40,"uncle","n. 叔；伯；舅；姑夫；姨父"],[40,"under","adv. & prep. 在……下面，向……下面"],[40,"understand","v. 懂得"],[40,"understanding","n. 理解力；理解 adj. 善解人意的；富有同情心的 v. 理解；了解"],[41,"unit","n. 单元，单位"],[41,"unite","v. 团结；统一"],[41,"university","n. 大学"],[41,"unless","conj. 如果不，除非"],[41,"until","conj./prep. 直到；到……时"],[41,"unusual","adj. 不平常的，异常的"],[41,"up","adv. 向上 adj. 上面的 v. 举起 prep. 向上"],[41,"upstairs","adv. 在楼上，到楼上"],[41,"urgent","adj. 紧急的；迫切的"],[41,"use","n. & v. 利用，使用，应用"],[41,"useful","adj. 有用的，有益的"],[41,"usual","adj. 通常的，平常的"],[41,"usually","adv. 通常地；普通地；常常地"],[41,"vacation","n. 假期，休假"],[41,"valuable","adj. 值钱的，贵重的"],[41,"value","n. 价值，益处"],[41,"vegetable","n. 蔬菜"],[41,"very","adv. 很，非常"],[41,"victory","n. 胜利"],[41,"view","n. 看法，见解；风景，景色"],[41,"village","n. 村庄，乡村"],[41,"visa","n. 签证"],[41,"visit","n. & v. 参观，访问，拜访"],[41,"visitor","n. 访问者，参观者"],[41,"vitamin","n. 维生素；维他命"],[41,"vocational","adj. 职业上"],[41,"voice","n. 说话声；语态"],[41,"volleyball","n. 排球"],[41,"voluntary","adj. 自愿的；志愿的；主动的"],[41,"volunteer","n. 志愿者；义勇军"],[41,"wage","n. 薪资"],[41,"wait","v. 等，等候"],[41,"waiter","n. （餐厅）男服务员"],[41,"waitress","n. 女服务员"],[41,"wake","v. 醒来，叫醒"],[41,"walk","n. & v. 步行；散步"],[41,"wall","n. 墙"],[41,"want","v. 想，想要，需要，必要"],[41,"war","n. 战争"],[41,"warn","v. 警告，预先通知"],[41,"warm","adj. 暖和的，温暖的；热情的"],[42,"warm-hearted","adj. 热心肠的"],[42,"wash","n. 洗（涤）冲洗，洗剂，泼溅，洗的衣服 v. 洗（涤）"],[42,"waste","n. & v. 浪费"],[42,"watch","v. 观看，注视；当心，注意 n. 手表，表"],[42,"water","n. 水 v. 浇水"],[42,"waterproof","n. 雨衣；防水布"],[42,"wave","n. （热、光、声等的）波，波浪 v. 挥手，挥动，波动"],[42,"weak","adj. 差的，弱的，淡的"],[42,"wealthy","adj. 富有的；富裕的 n. 富人；有钱人"],[42,"wear","v. 穿，戴"],[42,"weather","n. 天气"],[42,"Wednesday","n. 星期三"],[42,"week","n. 星期，周"],[42,"weekend","n. 周末"],[42,"weigh","v. 称……的重量，重（若干）"],[42,"weight","n. 重，重量"],[42,"welcome","int. n. & v. 欢迎 adj. 受欢迎的"],[42,"well","adv. 好，adj. 好的，健康的 int. 表示惊讶"],[42,"west","adj. （在）西 adv. 在西方，向西方 n. 西部"],[42,"wet","adj. 湿的，潮的，多雨的"],[42,"what","pron. & det. 什么，……的事物；无论什么，多么"],[42,"whatever","det. & pron. 无论什么，不管什么"],[42,"wheel","n. 轮子，"],[42,"when","conj. 当……的时候 adv. 什么时候，何时"],[42,"where","adv. 在哪里；往哪里"],[42,"wherever","conj. 无论在哪里"],[42,"whether","conj. 是否"],[42,"which","pron. 那（哪）一个；那（哪）一些 adv. 这（哪）个"],[42,"while","conj. 在……的时候，和……同时 n. 一会儿"],[42,"white","adj. 白色的 n. 白色"],[42,"who","pron. 谁"],[42,"whole","adj. 整个的"],[42,"whom","pron. （who的宾格）"],[42,"whose","pron. 谁的"],[42,"why","adv. & int. 为什么，你难道不知道"],[42,"wide","adj. 宽阔的"],[42,"widen","v. （使）变宽；加宽；拓宽；放宽"],[42,"wife","n. 妻子"],[42,"wild","adj. 未开发的，荒凉的；野生的，野的"],[43,"wildlife","n. 野生动物；野生生物 adj. 野生动物的"],[43,"will","n. 意志，遗嘱 v. 将，会（表示将来）；愿意，要"],[43,"win","n. & v. 获胜，赢得"],[43,"wind","n. 风 v. 缠，蜿蜒，弯曲"],[43,"window","n. 窗户；计算机的窗口"],[43,"windy","adj. 有风的，多风的"],[43,"wine","n. 酒"],[43,"winter","n. 冬天，冬季"],[43,"wipe","v. 揩，擦"],[43,"wise","adj. 聪明，英明的，有见识的"],[43,"wish","n. 愿望，祝愿 v. 希望，想要，祝愿"],[43,"with","prep. 关于，带有，以，和，用，有"],[43,"within","prep. 在……里面"],[43,"without","prep. 没有"],[43,"woman","（复 women）n. 妇女，女人"],[43,"wonder","v. 想知道 n. 惊讶，惊叹；奇迹"],[43,"wonderful","adj. 美妙的，精彩的；了不起的；太好了"],[43,"word","n. 词，单词；话"],[43,"work","n. 工作，劳动，事情 v. 工作"],[43,"worker","n. 工人；工作者"],[43,"workroom","n. 工作室；工场间；作坊"],[43,"workshop","n. 车间，工场，作坊；专题讨论会"],[43,"world","n. 世界"],[43,"worried","adj. 担忧的"],[43,"worry","n. & v. 烦恼，担忧，发怒，困扰"],[43,"write","v. 写，书写；写作，著述"],[43,"writer","n. 作家，作者"],[43,"wrong","adj. 错误，不正常，有毛病的"],[43,"year","n. 年"],[43,"yellow","adj. 黄色的 n. 黄色"],[43,"yet","adv. 尚，还，仍然"],[43,"yoghurt","n. 酸奶"],[43,"you","pron. 你；你们"],[43,"young","adj. 年轻的"],[43,"your","det. 你的；你们的"],[43,"yourself","pron. 你自己"],[43,"yourselves","pron. 你们自己；你自己；（用以加强语气）亲自"],[44,"zero","num. 零；零度；零点"],[44,"zone","n. 地区；地带"],[44,"zoo","n. 动物园"],[44,"zoom","n. 可变焦距镜头 v. 快速移动；迅速前往；猛涨"],[44,"a bit (of)","有一点"],[44,"a few","（表示肯定）一些，几个"],[44,"a kind of","一种，一类"],[44,"a little","少量，少许"],[44,"a lot of","许多，大量"],[44,"a number of","大量，许多"],[44,"a pair of","一双，一副"],[44,"a piece of","一张，一块，一根"],[44,"according to","根据，按照"],[44,"after all","毕竟，终究"],[44,"again and again","反复地，再三地"],[44,"agree to do sth.","同意做某事"],[44,"agree with sb.","赞同，同意某人的看法"],[44,"all kinds of","各种各样的"],[44,"all over the world","遍及全世界"],[44,"all right","行了，好吧，（病）好了"],[44,"all the time","一直"],[44,"all year round","终年，一年到头"],[44,"arrive at (in) a place","到达某地"],[44,"as long as","只要"],[44,"as soon as","一……就……"],[44,"as well as","也，又"],[44,"as... as possible","尽可能……"],[44,"as... as","和……一样"],[44,"as usual","通常，平常地"],[44,"ask for","要，要求；请求"],[44,"at first","首先"],[44,"at last","最后"],[44,"at least","至少"],[44,"at once","马上，立刻"],[44,"at the age of","在……岁的时候"],[44,"at the end of","在……尽头"],[44,"at the moment","此时，现在"],[44,"at the same time","同时"],[44,"at times","有时，偶尔"],[44,"be able to","能够……"],[44,"be afraid of sth.","害怕"],[44,"be angry with","生……的气"],[44,"be bad for","对……有害"],[44,"be different from","与……不同"],[44,"be famous for","以……著名"],[44,"be full of","充满，装满"],[44,"be good at","擅长；在……方面得好"],[44,"be good for","对……有好处"],[44,"be interested in","对……感兴趣"],[44,"be late for","迟到"],[45,"be made from/of","用……制成的"],[45,"be strict with","对……严格要求"],[45,"be used for","用来做……"],[45,"belong to","属于"],[45,"be proud of","骄傲，自豪"],[45,"be used to sth","习惯于"],[45,"both... and","两个都，既……又"],[45,"by accident","偶然"],[45,"break down","损坏"],[45,"by air (bus, train, ship)","乘飞机（公共汽车、火车，轮船）"],[45,"by the way","顺便说"],[45,"call/ring sb. up","打电话给"],[45,"care for","喜欢，照顾（病人）"],[45,"catch up with","赶上"],[45,"change... into","把……变成，转换成"],[45,"close to","靠近，接近"],[45,"come back","回来"],[45,"come down","落，下来"],[45,"come/be from","来自"],[45,"come in","进来"],[45,"come on","加油，过来"],[45,"come out","出来，出版，发表"],[45,"come true","实现"],[45,"come up","上来；上升，抬头"],[45,"come up with","提出，想出（主意、回答等）"],[45,"compare... with","与……相比"],[45,"connect to","连接，相连"],[45,"cut up","齐根割掉，切碎"],[45,"cut in line","插队"],[45,"deal with","处理，应付"],[45,"depend on","视……而定，决定于"],[45,"do/try one's best","尽力"],[45,"do some reading (shopping)","阅读（买东西）"],[45,"do well in","在……方面做得好"],[45,"dress up","穿上盛装"],[45,"each other","互相；相互"],[45,"either... or...","或者……或者……"],[45,"enjoy oneself","过得愉快"],[45,"even if/though","即使，尽管"],[45,"face to face","面对面"],[45,"fall asleep","入睡"],[45,"fall into","落入，陷入"],[45,"fall ill","患病，病倒"],[45,"far away","遥远的"],[45,"far from","远离"],[45,"feel like doing","想要……，感觉要……"],[45,"fill... with","用……填充"],[45,"fill in","填充"],[45,"find out","查明，发现，了解"],[45,"for example","例如"],[45,"from... to...","从……到……"],[45,"from now/then on","从现在/那时开始"],[46,"get along/on with","与……相处"],[46,"get into trouble","陷入困境"],[46,"get back","返回；回来，回家"],[46,"get in","进房；收获，达到"],[46,"get off","下车"],[46,"get on","上车，过活"],[46,"get together","团聚"],[46,"get up","起床"],[46,"give away","赠送，分发"],[46,"give out","分发"],[46,"give up","放弃"],[46,"go by","走过；经过，过去"],[46,"go fishing (shopping, skating)","去钓鱼（买东西，滑冰）"],[46,"go for a walk","去散步"],[46,"go over","仔细检查复习"],[46,"go to bed","上床睡觉"],[46,"go to school","去上学"],[46,"go to sleep","入睡"],[46,"go abroad","出国"],[46,"grow up","成长，长大"],[46,"hand in","交给"],[46,"hand out","分发"],[46,"have a cold/catch a cold","患感冒"],[46,"have a fever","发烧"],[46,"have a good rest","好好休息"],[46,"have a good time","玩得高兴，过得快乐"],[46,"have a headache","头疼"],[46,"have a lesson/take a class","上课"],[46,"have a look","看一看"],[46,"have a test/an exam","考试"],[46,"have fun with","玩得开心"],[46,"have to","不得不"],[46,"hear from","收到……的来信"],[46,"hear of","听说"],[46,"help sb with sth.","帮助某人做某事"],[46,"help... out","帮助某人解决困难"],[46,"help yourself to...","请随便吃……"],[46,"hold on","请稍等（别挂电话）"],[46,"hundreds of","好几百，许许多多"],[46,"in a hurry","快点"],[46,"in a minute","很快，马上"],[46,"in common","共同，共有"],[46,"in danger","处在危险中"],[46,"in fact","实际上，其实"],[46,"in front of","在……前面"],[46,"in public","当众，公开"],[46,"in the end","终于，最后"],[46,"in the future","将来"],[46,"in the last few years","在过去的几年中"],[46,"in the middle of","在……中间"],[46,"instead of","代替，而不是"],[46,"just now","现在，刚才"],[46,"keep sb. doing","让某人一直做某事"],[47,"knock into sb.","与……相撞"],[47,"knock at/on","敲击"],[47,"later on","以后，随后"],[47,"laugh at","嘲笑"],[47,"lead to","导致，导向"],[47,"learn... by oneself","自学"],[47,"learn from","向……学习"],[47,"leave for","启程去……"],[47,"listen to","听……"],[47,"look after","照顾，照看"],[47,"look at","看……"],[47,"look for","寻找"],[47,"look forward to","盼望"],[47,"look like","看起来像"],[47,"look out","留神，当心"],[47,"look through","浏览，看穿"],[47,"look up","（在词典、参考书等中）查阅，查找"],[47,"lots of","大量，许多"],[47,"make a living","谋生"],[47,"make a mistake","犯错误"],[47,"make a noise","吵闹"],[47,"make a telephone call","打电话"],[47,"make faces","做鬼脸"],[47,"make friends with","与……交朋友"],[47,"make money","赚钱"],[47,"make up of","由……组成，构成"],[47,"make sb. do sth.","使某人做某事"],[47,"more than","超过，多于"],[47,"neither... nor...","既不……也不……"],[47,"next to","紧靠……的旁边；贴近"],[47,"no longer","不再，已不"],[47,"not... any more","不再"],[47,"not at all","根本不，全然不"],[47,"not only... but also...","不但……而且……"],[47,"not so... as","不像，不如"],[47,"not... until/till","直到……才"],[47,"of course","当然"],[47,"on foot","走路，步行"],[47,"on show","展出，在上演（放映）"],[47,"on sale","出售"],[47,"on one's way to...","在去……的路上"],[47,"on the phone","通过电话交谈"],[47,"on time","准时"],[47,"once a week","每周一次"],[47,"open up","打开，开创，开辟"],[47,"out of style","不时髦的，过时的"],[47,"over and over again","反复，多次重复"],[47,"pay attention to","注意"],[47,"pay for","付款"],[47,"pick up","捡起，拾起"],[47,"point to","指向"],[47,"put off","推迟"],[48,"put on","穿上，戴上；上演"],[48,"put out","扑灭，关，熄"],[48,"put up","挂起；举起；贴（广告等）"],[48,"rather than","而不，非"],[48,"regard... as","把……当作"],[48,"right away","立即，马上"],[48,"run away","逃跑，跑开"],[48,"run out of","用完"],[48,"sell out","卖完"],[48,"set off","动身；起程，使爆炸"],[48,"set up","建立，创立"],[48,"sleep late","睡过头；起得晚"],[48,"so far","到目前为止"],[48,"so... that","如此……以致"],[48,"spend... on sth.","在……花费……"],[48,"stay away from","与……保持距离"],[48,"stay up","熬夜，不睡觉"],[48,"stop doing sth.","停止做某事"],[48,"stop to do sth.","停下来做某事"],[48,"stop... from doing...","阻止……做……"],[48,"such as","例如"],[48,"take a bus/train","乘公共汽车/火车"],[48,"take a shower","洗澡、沐浴"],[48,"take a vacation","去度假"],[48,"take a walk","去散步"],[48,"take away","拿走"],[48,"take care of","照看，照顾"],[48,"take it easy","从容，轻松，不要紧"],[48,"take off","起飞，脱衣服"],[48,"take out","取出"],[48,"take part in","参加"],[48,"take place","发生"],[48,"talk about","讨论，议论"],[48,"thanks to","幸亏，由于"],[48,"the day after tomorrow","后天"],[48,"the day before yesterday","昨天"],[48,"the more..., the more...","越……，就越……"],[48,"the number of","……的数量"],[48,"the same as","与……一样"],[48,"think about","考虑；认为，想到"],[48,"think of","思考，考虑"],[48,"thousands of","数以千计的，许许多多"],[48,"to be honest","老实说"],[48,"to one's surprise","令某人惊奇的是……"],[48,"too... to...","太……而不能……"],[48,"try on","试穿"],[48,"try one's best","尽力"],[48,"turn down","调节（收音机等）使音量变小"],[48,"turn off","关掉"],[48,"turn on","打开"],[48,"turn up","到过，开大（声音）"],[48,"used to do sth.","过去经常做某事；以前常常做某事"],[49,"up and down","上上下下"],[49,"use up","用完，用光，耗尽"],[49,"wait for","等待"],[49,"wake up","醒来"],[49,"with the help of","在……的帮助下"],[49,"work on","从事，忙于"],[49,"work out","产生结果，发展，解决"],[49,"worry about","担心"],[49,"write down","写下，记下"],[49,"write to sb.","写信给某人"],[49,"cut—cut—cut","砍；切"],[49,"cost—cost—cost","花费"],[49,"hurt—hurt—hurt","使受伤；感到疼痛"],[49,"hit—hit—hit","打击，碰撞"],[49,"let—let—let","让"],[49,"put—put—put","放"],[49,"read—read—read","读"],[49,"set—set—set","树立"],[49,"shut—shut—shut","关闭"],[49,"beat—beat—beaten","拍打"],[49,"become—became—become","成为"],[49,"come—came—come","来"],[49,"run—ran—run","跑，经营"],[49,"build—built—built","修建"],[49,"hear—heard—heard","听见"],[49,"learn—learnt—learnt (learn—learned—learned)","学习"],[49,"mean—meant—meant","意思，意味"],[49,"lend—lent—lent","（把）……借给"],[49,"lose—lost—lost","遗失"],[49,"spend—spent—spent","花费"],[49,"send—sent—sent","发送"],[49,"feel—felt—felt","感觉"],[49,"smell—smelt—smelt","闻，嗅"],[49,"keep—kept—kept","保持"],[49,"sleep—slept—slept","睡觉"],[49,"sweep—swept—swept","打扫"],[49,"leave—left—left","离开"],[49,"meet—met—met","开会，集合，遇见"],[49,"get—got—got","获得"],[49,"win—won—won","胜利"],[50,"shine—shone—shone","照耀"],[50,"dig—dug—dug","挖"],[50,"hang—hung—hung","悬挂"],[50,"sit—sat—sat","坐"],[50,"hold—held—held","持有，拥有"],[50,"bring—brought—brought","带来"],[50,"buy—bought—bought","买"],[50,"catch—caught—caught","抓住"],[50,"teach—taught—taught","教"],[50,"fight—fought—fought","战斗，打架"],[50,"think—thought—thought","思考，认为"],[50,"find—found—found","找到，发现"],[50,"sell—sold—sold","卖"],[50,"tell—told—told","告诉"],[50,"pay—paid—paid","付款"],[50,"say—said—said","说话"],[50,"stand—stood—stood","站立；位于"],[50,"understand—understood—understood","懂得，理解"],[50,"have—had—had","有"],[50,"make—made—made","制造"],[50,"burn—burnt—burnt (burned—burned)","燃烧，灼伤"],[50,"lead—led—led","领导，引领"],[50,"feed—fed—fed","喂养，供给"],[50,"lay—laid—laid","躺下，放置，产卵"],[50,"shoot—shot—shot","射击"],[50,"eat—ate—eaten","吃"],[50,"see—saw—seen","看见"],[50,"fall—fell—fallen","落下，来临"],[50,"give—gave—given","给"],[50,"drive—drove—driven","驾驶，驱赶"],[50,"ride—rode—ridden","骑，乘坐"],[50,"rise—rose—risen","上升，升起"],[50,"write—wrote—written","写"],[50,"mistake—mistook—mistaken","误解，弄错"],[50,"take—took—taken","取，拿，带走"],[50,"blow—blew—blown","吹"],[50,"grow—grew—grown","生长，种植"],[50,"know—knew—known","知道，认识"],[50,"throw—threw—thrown","抛，投掷"],[50,"show—showed—shown","显示，说明，演出"],[50,"break—broke—broken","打破，弄坏"],[50,"speak—spoke—spoken","发言，演讲"],[50,"wake—woke—waken","醒来，唤醒"],[50,"choose—chose—chosen","选择"],[50,"forget—forgot—forgotten","忘记"],[50,"begin—began—begun","开始"],[50,"swim—swam—swum","游泳"],[50,"drink—drank—drunk","喝"],[50,"ring—rang—rung","敲钟，按铃"],[51,"sing—sang—sung","唱歌"],[51,"fly—flew—flown","飞，飞行"],[51,"be—was, were—been","是"],[51,"do—did—done","做"],[51,"go—went—gone","走"],[51,"lie—lay—lain","躺，位于"],[51,"wear—wore—worn","穿着"],[51,"bear—bore—born","忍受，承受"],[51,"hide—hid—hidden","躲藏"]];
 const KEY = "jensoo-vocab-v1";
-let S;
-try { S = JSON.parse(localStorage.getItem(KEY)) || null; } catch(e) { S = null; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+let S = null;
+try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e) {}
 if (!S || !Array.isArray(S.deck) || S.deck.length !== WORDS.length) {
-  S = { deck: shuffle(WORDS.map((_,i)=>i)), pos:0, answered:0, correct:0, streak:0,
+  S = { deck: shuffle(WORDS.map((_,i)=>i)), pos:0, answered:0, correct:0, streak:0, best:0, round:1,
         wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0,
-        catLetter:"", catType:"", catDeck:[], catPos:0 };
+        catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1 };
 }
 if (!("catLetter" in S)) { S.catLetter=""; S.catType=""; S.catDeck=[]; S.catPos=0; }
+if (!("best" in S)) S.best = S.streak || 0;
+if (!("round" in S)) S.round = 1;
+if (!("catRound" in S)) S.catRound = 1;
 let pendingLetter = S.catLetter || "";
+let showCategory = S.mode !== "cat";
+let locked = false;
+let resetArmTimer = null;
 // 词池顺序：0-1749 单词(ability-zoom)，1750-2014 短语，2015-2102 不规则动词(算单词)
 function typeOf(i){ return (i>=1750 && i<2015) ? "phrase" : "word"; }
 function initialOf(i){ const m=WORDS[i][1].match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ""; }
 function catPool(letter,type){ return WORDS.map((_,i)=>i).filter(i=>initialOf(i)===letter && typeOf(i)===type); }
-let cur = null, locked = false, lastAnswer = "";
-
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
 const $ = id => document.getElementById(id);
-function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
-function norm(s){ return (s||"").toLowerCase().replace(/[\s，。；、：:;,.!?！？·…—\-()（）\[\]「」『』"'’]/g,""); }
-function segments(meaning){
-  let m = meaning.replace(/\b(det|pron|adj|adv|prep|conj|modal|vt|vi|v|n|num|int)\.\s*/g,"");
-  return m.split(/[；;，,、\/]/).map(x=>norm(x.replace(/（[^）]*）/g,""))).filter(x=>x.length>=1);
-}
-function isCorrect(input, idx){
-  const a = norm(input); if(!a) return false;
-  const acc = (S.accepted[idx]||[]).map(norm);
-  if (acc.includes(a)) return true;
-  return segments(WORDS[idx][2]).some(seg => a===seg || (a.length>=2 && seg.includes(a)) || (seg.length>=2 && a.includes(seg)));
-}
+
 function currentIdx(){
   if (S.mode==="cat"){
     const pool=catPool(S.catLetter,S.catType);
     if (!pool.length){ S.mode="all"; }
     else {
-      if (!Array.isArray(S.catDeck) || S.catDeck.length!==pool.length || S.catPos>=S.catDeck.length){
-        S.catDeck=shuffle([...pool]); S.catPos=0;
-      }
+      if (!Array.isArray(S.catDeck) || S.catDeck.length!==pool.length){ S.catDeck=shuffle([...pool]); S.catPos=0; }
+      if (S.catPos>=S.catDeck.length){ S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound++; }
       return S.catDeck[S.catPos];
     }
   }
   if (S.mode==="wrong"){
+    S.wrongDeck = (S.wrongDeck||[]).filter(i=>S.wrong.includes(i));
     if (!S.wrong.length){ S.mode="all"; }
     else {
-      if (S.wrongPos>=S.wrongDeck.length){ S.wrongDeck=shuffle([...S.wrong]); S.wrongPos=0; }
+      if (!S.wrongDeck.length || S.wrongPos>=S.wrongDeck.length){
+        S.wrongDeck=shuffle([...S.wrong]); S.wrongPos=0;
+      }
       return S.wrongDeck[S.wrongPos];
     }
   }
-  if (S.pos>=S.deck.length){ S.deck=shuffle(WORDS.map((_,i)=>i)); S.pos=0; }
+  if (S.pos>=S.deck.length){ S.deck=shuffle(WORDS.map((_,i)=>i)); S.pos=0; S.round++; }
   return S.deck[S.pos];
 }
+
 function render(){
-  cur = currentIdx(); locked=false; lastAnswer="";
-  const [page, word] = WORDS[cur];
-  $("word").textContent = word;
-  $("pagePill").textContent = "词汇表第 " + page + " 页";
-  let total, done, label;
-  if (S.mode==="cat"){
-    total = catPool(S.catLetter,S.catType).length;
-    done = Math.min(S.catPos+1,total);
-    label = "分类练习 · " + S.catLetter + " · " + (S.catType==="phrase" ? "短语" : "单词") + " · ";
-  } else if (S.mode==="wrong"){
-    total = S.wrong.length; done = Math.min(S.wrongPos+1,total); label = "只考错词 · ";
-  } else {
-    total = WORDS.length; done = S.pos+1; label = "词池 " + WORDS.length + " 个词 · ";
-  }
-  $("poolInfo").textContent = label + "本轮 " + done + "/" + total;
-  renderCatPanel();
+  locked=false;
+  const idx=currentIdx();
+  const [page,word,meaning]=WORDS[idx];
+  $("word").textContent=word;
+  $("pageInfo").textContent="词汇表第 "+page+" 页";
   $("input").value=""; $("input").disabled=false;
-  const sb=$("submitBtn"); sb.textContent="提交，判对错"; sb.classList.remove("correct"); sb.style.display=""; sb.disabled=false;
-  $("unknownBtn").style.display="";
-  $("answer").style.display="none"; $("afterRow").style.display="none";
   $("banner").className="banner";
+  const sb=$("submitBtn"); sb.textContent="提交，判对错"; sb.className="submit"; sb.disabled=false;
+  $("unknownBtn").style.display="";
+  $("feedback").className="feedback"; $("feedback").innerHTML="";
   $("stAnswered").textContent=S.answered;
   $("stCorrect").textContent=S.correct;
   $("stRate").textContent=S.answered? Math.round(S.correct/S.answered*100)+"%" : "—";
   $("stStreak").textContent=S.streak;
-  $("modeBtn").textContent = S.mode==="wrong" ? "回到全部词" : "只考错词";
-  $("modeBtn").classList.toggle("mode-on", S.mode==="wrong");
-  $("wrongTitle").textContent = "错词本（" + S.wrong.length + " 个）";
-  $("wrongList").innerHTML = S.wrong.length
-    ? S.wrong.map(i=>'<div><span class="w">'+escapeHtml(WORDS[i][1])+'</span>　'+escapeHtml(WORDS[i][2])+'</div>').join("")
-    : '<div style="color:#93a4c4">还没有错词，继续保持</div>';
+  $("praise").textContent = S.streak>=10 ? "🔥 连对 "+S.streak+" 个，太厉害啦！"
+    : S.streak>=5 ? "🔥 连对 "+S.streak+" 个，状态超好！"
+    : S.streak>=3 ? "✨ 连对 "+S.streak+" 个，继续加油！" : "";
+  $("bestInfo").textContent="最高连对 "+(S.best||0);
+  $("poolInfo").textContent="词池 "+WORDS.length+" 个词";
+  let total,done,round,modeLabel;
+  if (S.mode==="cat"){
+    total=catPool(S.catLetter,S.catType).length; done=Math.min(S.catPos+1,total);
+    round=S.catRound; modeLabel="分类练习 · "+S.catLetter+" · "+(S.catType==="phrase"?"短语":"单词");
+  } else if (S.mode==="wrong"){
+    total=S.wrong.length; done=Math.min(S.wrongPos+1,total); round=1; modeLabel="只考错词";
+  } else {
+    total=WORDS.length; done=S.pos+1; round=S.round; modeLabel="全部单词随机抽";
+  }
+  $("modeInfo").textContent=modeLabel;
+  $("roundInfo").textContent="第 "+round+" 轮";
+  $("progInfo").textContent="本轮 "+done+"/"+total;
+  $("barFill").style.width=(total? done/total*100 : 0)+"%";
+  $("modeAllBtn").className = S.mode==="all" ? "on" : "";
+  const wb=$("modeWrongBtn");
+  wb.textContent="只考错词（"+S.wrong.length+"）";
+  wb.className = S.mode==="wrong" ? "on" : "";
+  wb.disabled = !S.wrong.length && S.mode!=="wrong";
+  renderCatPanel();
+  renderWrongBook();
   save();
-  setTimeout(()=>$("input").focus(), 50);
+  $("input").focus({preventScroll:true});
+}
+
+function renderCatPanel(){
+  $("catBody").style.display = showCategory ? "" : "none";
+  $("exitCatBtn").style.display = S.mode==="cat" ? "" : "none";
+  $("toggleCatBtn").textContent = showCategory ? "收起 ▲"
+    : (S.mode==="cat" ? "换分类 ▼" : "选字母练习 ▼");
+  $("catTitle").textContent = S.mode==="cat"
+    ? "分类练习 · "+S.catLetter+" · "+(S.catType==="phrase"?"短语":"单词")
+    : "分类练习";
+  document.querySelectorAll("#letters button").forEach(b=>{
+    b.classList.toggle("sel", b.dataset.letter===pendingLetter);
+  });
+  const wb=$("catWordBtn"), pb=$("catPhraseBtn"), hint=$("catHint");
+  if (pendingLetter){
+    const nw=catPool(pendingLetter,"word").length;
+    const np=catPool(pendingLetter,"phrase").length;
+    wb.textContent="单词（"+nw+" 个）";
+    pb.textContent="短语（"+np+" 个）";
+    const curW = S.mode==="cat" && S.catLetter===pendingLetter && S.catType==="word";
+    const curP = S.mode==="cat" && S.catLetter===pendingLetter && S.catType==="phrase";
+    wb.disabled = !nw || curW;
+    pb.disabled = !np || curP;
+    wb.classList.toggle("sel", curW);
+    pb.classList.toggle("sel", curP);
+    hint.textContent = (curW||curP)
+      ? "正在练 "+pendingLetter+" 的"+(curP?"短语":"单词")
+      : "选了 "+pendingLetter+"，再选单词还是短语，选完马上开始";
+  } else {
+    wb.textContent="单词"; pb.textContent="短语";
+    wb.disabled=true; pb.disabled=true;
+    wb.classList.remove("sel"); pb.classList.remove("sel");
+    hint.textContent="先点一个字母，再选单词还是短语，选完马上开始";
+  }
+}
+
+function renderWrongBook(){
+  $("wrongTitle").textContent="错词本（"+S.wrong.length+"）";
+  const list=$("wrongList");
+  if (!S.wrong.length){
+    list.innerHTML='<div class="empty">还没有错词，继续保持 💪</div>';
+    return;
+  }
+  list.innerHTML = S.wrong.map(i=>{
+    const w=WORDS[i];
+    return '<div class="wrong-item"><span><span class="w">'+escapeHtml(w[1])+'</span> '
+      +'<span class="m">'+escapeHtml(w[2])+'</span></span>'
+      +'<button type="button" data-mastered="'+i+'">已掌握</button></div>';
+  }).join("");
+  list.querySelectorAll("[data-mastered]").forEach(b=>{
+    b.addEventListener("click", ()=>{
+      const i=+b.dataset.mastered;
+      S.wrong=S.wrong.filter(x=>x!==i);
+      if (S.mode==="wrong" && !S.wrong.length) S.mode="all";
+      render();
+    });
+  });
 }
 function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function normalize(s){
+  return s.replace(/[（(][^）)]*[）)]/g,"")
+          .replace(/^(n|v|adj|adv|prep|pron|conj|det|num|int|aux|modal|art)\.\s*/i,"")
+          .replace(/[\s，。；、·…\-—~～/]/g,"").toLowerCase();
+}
+function senses(meaning){
+  return meaning.split(/[；;]/).flatMap(part=>{
+    const clean=part.replace(/^(n|v|adj|adv|prep|pron|conj|det|num|int|aux|modal|art)\.\s*/i,"");
+    return clean.split(/[，,、]/);
+  }).map(normalize).filter(Boolean);
+}
+function isCorrect(idx,answer){
+  const a=normalize(answer);
+  if (!a) return false;
+  const accepted=(S.accepted[idx]||[]).map(normalize);
+  if (accepted.includes(a)) return true;
+  return senses(WORDS[idx][2]).some(s=> s===a || (a.length>=2 && s.includes(a)) || (s.length>=2 && a.includes(s)));
+}
+
+let wrongAdvanceSkip=false;
+function markCorrect(idx,viaOverride,alreadyCounted){
+  if (!alreadyCounted) S.answered++;
+  S.correct++; S.streak++;
+  if (S.mode==="wrong" && S.wrongDeck[S.wrongPos]===idx) wrongAdvanceSkip=true;
+  if (S.streak>(S.best||0)) S.best=S.streak;
+  if (S.mode==="wrong") S.wrong=S.wrong.filter(i=>i!==idx);
+  $("banner").textContent = viaOverride ? "✅ 算你对啦" : "✅ 对啦";
+  $("banner").className="banner show";
+  const sb=$("submitBtn");
+  sb.textContent=WORDS[idx][2];
+  sb.className="submit def"; sb.disabled=true;
+  $("unknownBtn").style.display="none";
+  $("input").disabled=true;
+  $("stAnswered").textContent=S.answered;
+  $("stCorrect").textContent=S.correct;
+  $("stRate").textContent=Math.round(S.correct/S.answered*100)+"%";
+  $("stStreak").textContent=S.streak;
+  save();
+  setTimeout(advance,700);
+}
+function markWrong(idx,answer,unknown){
+  S.answered++; S.streak=0;
+  if (!S.wrong.includes(idx)) S.wrong.push(idx);
+  $("input").disabled=true;
+  $("submitBtn").disabled=true;
+  $("unknownBtn").style.display="none";
+  const fb=$("feedback");
+  fb.innerHTML =
+    (unknown ? "" : "<div>你答的："+escapeHtml(answer)+"</div>")
+    + '<div>正确答案：<span class="ans">'+escapeHtml(WORDS[idx][2])+'</span></div>'
+    + '<div class="note">已放进错词本</div>'
+    + '<div class="row">'
+    + (unknown ? "" : '<button type="button" id="overrideBtn">我这个意思也对</button>')
+    + '<button type="button" class="next" id="nextBtn">下一个</button></div>';
+  fb.className="feedback show";
+  $("stAnswered").textContent=S.answered;
+  $("stRate").textContent=S.answered? Math.round(S.correct/S.answered*100)+"%" : "—";
+  $("stStreak").textContent=0;
+  $("praise").textContent="";
+  renderWrongBook();
+  const wb=$("modeWrongBtn"); wb.textContent="只考错词（"+S.wrong.length+"）"; wb.disabled=false;
+  save();
+  const ob=$("overrideBtn");
+  if (ob) ob.addEventListener("click", ()=>{
+    (S.accepted[idx]=S.accepted[idx]||[]).push(answer);
+    S.wrong=S.wrong.filter(i=>i!==idx);
+    fb.className="feedback"; fb.innerHTML="";
+    markCorrect(idx,true,true);
+  });
+  $("nextBtn").addEventListener("click", advance);
+}
 function advance(){
-  if (S.mode==="wrong"){ S.wrongPos++; }
+  if (S.mode==="wrong"){ if (wrongAdvanceSkip){ wrongAdvanceSkip=false; } else { S.wrongPos++; } }
   else if (S.mode==="cat"){ S.catPos++; }
   else { S.pos++; }
   render();
 }
-function renderCatPanel(){
-  document.querySelectorAll("#letters button").forEach(b=>{
-    b.classList.toggle("sel", b.dataset.letter===pendingLetter);
-  });
-  const types=$("catTypes"), hint=$("catHint");
-  if (pendingLetter){
-    const nw=catPool(pendingLetter,"word").length;
-    const np=catPool(pendingLetter,"phrase").length;
-    types.classList.add("show");
-    const wb=$("catWordBtn"), pb=$("catPhraseBtn");
-    wb.textContent="单词（"+nw+" 个）"; wb.disabled=!nw;
-    pb.textContent="短语（"+np+" 个）"; pb.disabled=!np;
-    wb.classList.toggle("sel", S.mode==="cat" && S.catLetter===pendingLetter && S.catType==="word");
-    pb.classList.toggle("sel", S.mode==="cat" && S.catLetter===pendingLetter && S.catType==="phrase");
-    hint.textContent = (S.mode==="cat" && S.catLetter===pendingLetter)
-      ? "正在练 "+pendingLetter+" 的"+(S.catType==="phrase"?"短语":"单词")+"，点别的字母或类型可切换"
-      : "选了 "+pendingLetter+"，再选单词还是短语";
-  } else {
-    types.classList.remove("show");
-    hint.textContent="先选一个字母，再选单词或短语";
-  }
+function submit(){
+  if (locked) return;
+  const answer=$("input").value.trim();
+  if (!answer) return;
+  locked=true;
+  const idx=currentIdx();
+  if (isCorrect(idx,answer)) markCorrect(idx,false);
+  else markWrong(idx,answer,false);
 }
 function startCat(type){
   if (!pendingLetter) return;
   const pool=catPool(pendingLetter,type);
   if (!pool.length) return;
   S.mode="cat"; S.catLetter=pendingLetter; S.catType=type;
-  S.catDeck=shuffle([...pool]); S.catPos=0;
+  S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound=1;
+  showCategory=false;
   render();
 }
-function showCorrectThenNext(label){
-  locked=true;
-  const b=$("banner"); b.textContent=label; b.className="banner show";
-  const sb=$("submitBtn");
-  sb.textContent=WORDS[cur][2]; sb.classList.add("correct"); sb.disabled=true;
-  $("unknownBtn").style.display="none";
-  $("answer").style.display="none"; $("afterRow").style.display="none";
-  $("input").disabled=true;
-  save();
-  setTimeout(advance, 700);
-}
-function markWrong(showOverride){
-  locked=true; S.streak=0;
-  if (!S.wrong.includes(cur)) S.wrong.push(cur);
-  const b=$("banner"); b.textContent="差一点 ✗"; b.className="banner bad show";
-  $("submitBtn").style.display="none"; $("unknownBtn").style.display="none";
-  const a=$("answer");
-  a.innerHTML='正确答案：<span class="mean">'+escapeHtml(WORDS[cur][2])+'</span>';
-  a.style.display="block";
-  $("overrideBtn").style.display = showOverride ? "" : "none";
-  $("afterRow").style.display="flex";
-  $("input").disabled=true;
-  save(); renderStatsOnly();
-}
-function renderStatsOnly(){
-  $("stAnswered").textContent=S.answered; $("stCorrect").textContent=S.correct;
-  $("stRate").textContent=S.answered? Math.round(S.correct/S.answered*100)+"%" : "—";
-  $("stStreak").textContent=S.streak;
-  $("wrongTitle").textContent="错词本（"+S.wrong.length+" 个）";
-}
-function submit(){
-  if (locked) return;
-  const v=$("input").value.trim(); if(!v) return;
-  lastAnswer=v; S.answered++;
-  if (isCorrect(v,cur)){
-    S.correct++; S.streak++;
-    S.wrong=S.wrong.filter(i=>i!==cur);
-    showCorrectThenNext(S.streak>=3 ? "✅ 对啦 · 连对 "+S.streak : "✅ 对啦");
-  } else {
-    markWrong(true);
-  }
-}
+
 $("submitBtn").addEventListener("click", submit);
 $("input").addEventListener("keydown", e=>{ if(e.key==="Enter") submit(); });
-$("unknownBtn").addEventListener("click", ()=>{ if(locked) return; S.answered++; markWrong(false); });
-$("nextBtn").addEventListener("click", advance);
-$("overrideBtn").addEventListener("click", ()=>{
-  S.correct++; S.streak++;
-  S.wrong=S.wrong.filter(i=>i!==cur);
-  if (lastAnswer){ (S.accepted[cur]=S.accepted[cur]||[]).push(lastAnswer); }
-  showCorrectThenNext("✅ 算对啦，这个说法记下了");
-});
-$("modeBtn").addEventListener("click", ()=>{
-  if (S.mode==="wrong"){ S.mode="all"; }
-  else {
-    if (!S.wrong.length){ alert("错词本是空的，先刷一轮全部词吧"); return; }
-    S.mode="wrong"; S.wrongDeck=shuffle([...S.wrong]); S.wrongPos=0;
-  }
-  render();
-});
-$("resetBtn").addEventListener("click", ()=>{
-  if (!confirm("确定重置吗？已答进度、错词本和记住的说法都会清掉。")) return;
-  localStorage.removeItem(KEY);
-  S={ deck:shuffle(WORDS.map((_,i)=>i)), pos:0, answered:0, correct:0, streak:0,
-      wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0,
-      catLetter:"", catType:"", catDeck:[], catPos:0 };
-  pendingLetter="";
-  render();
-});
-$("wrongHead").addEventListener("click", ()=>{
-  const l=$("wrongList"); l.classList.toggle("open");
-  $("wrongToggle").textContent = l.classList.contains("open") ? "收起 ▴" : "展开看看 ▾";
+$("unknownBtn").addEventListener("click", ()=>{
+  if (locked) return; locked=true;
+  markWrong(currentIdx(),"",true);
 });
 $("speakBtn").addEventListener("click", ()=>{
+  const word=WORDS[currentIdx()][1].split("—")[0].replace(/\([^)]*\)/g,"").replace(/\.\.\./g," ").trim();
   try{
-    const text=WORDS[cur][1].split("—")[0].replace(/（[^）]*）/g,"").replace(/\/.*$/,"").trim();
-    const u=new SpeechSynthesisUtterance(text); u.lang="en-US"; u.rate=.9;
+    const u=new SpeechSynthesisUtterance(word);
+    u.lang="en-US"; u.rate=0.9;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 });
+$("modeAllBtn").addEventListener("click", ()=>{ S.mode="all"; render(); });
+$("modeWrongBtn").addEventListener("click", ()=>{
+  if (!S.wrong.length) return;
+  S.mode="wrong"; S.wrongDeck=shuffle([...S.wrong]); S.wrongPos=0; render();
+});
+$("toggleCatBtn").addEventListener("click", ()=>{
+  showCategory=!showCategory;
+  if (showCategory && S.mode==="cat") pendingLetter=S.catLetter;
+  renderCatPanel();
+});
+$("exitCatBtn").addEventListener("click", ()=>{ S.mode="all"; render(); });
 $("letters").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(L=>{
   const empty = !catPool(L,"word").length && !catPool(L,"phrase").length;
-  return '<button type="button" data-letter="'+L+'"'+(empty?' class="empty"':'')+'>'+L+'</button>';
+  return '<button type="button" data-letter="'+L+'"'+(empty?' disabled':'')+'>'+L+'</button>';
 }).join("");
 document.querySelectorAll("#letters button").forEach(b=>{
   b.addEventListener("click", ()=>{ pendingLetter=b.dataset.letter; renderCatPanel(); });
 });
 $("catWordBtn").addEventListener("click", ()=>startCat("word"));
 $("catPhraseBtn").addEventListener("click", ()=>startCat("phrase"));
-$("allBtn").addEventListener("click", ()=>{ S.mode="all"; render(); });
+$("resetBtn").addEventListener("click", ()=>{
+  const btn=$("resetBtn");
+  if (btn.dataset.armed){
+    clearTimeout(resetArmTimer);
+    S={ deck:shuffle(WORDS.map((_,i)=>i)), pos:0, answered:0, correct:0, streak:0, best:0, round:1,
+        wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0,
+        catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1 };
+    pendingLetter=""; showCategory=true;
+    btn.textContent="重置进度"; btn.className=""; delete btn.dataset.armed;
+    $("resetCancelBtn").style.display="none";
+    render();
+  } else {
+    btn.dataset.armed="1";
+    btn.textContent="确定要重置吗？再点一次";
+    btn.className="danger";
+    $("resetCancelBtn").style.display="";
+    resetArmTimer=setTimeout(()=>disarmReset(),4000);
+  }
+});
+function disarmReset(){
+  const btn=$("resetBtn");
+  btn.textContent="重置进度"; btn.className=""; delete btn.dataset.armed;
+  $("resetCancelBtn").style.display="none";
+}
+$("resetCancelBtn").addEventListener("click", ()=>{ clearTimeout(resetArmTimer); disarmReset(); });
 render();
 </script>
 </body>
