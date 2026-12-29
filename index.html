@@ -199,6 +199,8 @@ let pendingLetter = S.catLetter || "";
 let showCategory = S.mode !== "cat";
 let locked = false;
 let resetArmTimer = null;
+let autoTimer = null;
+let lastRemoveAt = 0;
 // 词池顺序：0-1749 单词(ability-zoom)，1750-2014 短语，2015-2102 不规则动词(算单词)
 function typeOf(i){ return (i>=1750 && i<2015) ? "phrase" : "word"; }
 function initialOf(i){ const m=WORDS[i][1].match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ""; }
@@ -370,7 +372,10 @@ function spliceFromDeck(deck,posKey,idx){
   if (p>=0){ deck.splice(p,1); if (p<S[posKey]) S[posKey]--; }
 }
 function removeCurrent(){
-  if (locked) return;
+  const now=Date.now();
+  if (now-lastRemoveAt<250) return;
+  lastRemoveAt=now;
+  if (autoTimer){ clearTimeout(autoTimer); autoTimer=null; }
   const idx=currentIdx();
   if (idx<0) return;
   if (!S.removed.includes(idx)) S.removed.push(idx);
@@ -433,14 +438,13 @@ function markCorrect(idx,viaOverride,alreadyCounted){
   sb.textContent=WORDS[idx][2];
   sb.className="submit def"; sb.disabled=true;
   $("unknownBtn").style.display="none";
-  $("removeBtn").style.display="none";
   $("input").disabled=true;
   $("stAnswered").textContent=S.answered;
   $("stCorrect").textContent=S.correct;
   $("stRate").textContent=Math.round(S.correct/S.answered*100)+"%";
   $("stStreak").textContent=S.streak;
   save();
-  setTimeout(advance,700);
+  autoTimer=setTimeout(advance,700);
 }
 function markWrong(idx,answer,unknown){
   S.answered++; S.streak=0;
@@ -448,7 +452,6 @@ function markWrong(idx,answer,unknown){
   $("input").disabled=true;
   $("submitBtn").disabled=true;
   $("unknownBtn").style.display="none";
-  $("removeBtn").style.display="none";
   const fb=$("feedback");
   fb.innerHTML =
     (unknown ? "" : "<div>你答的："+escapeHtml(answer)+"</div>")
@@ -506,6 +509,7 @@ $("unknownBtn").addEventListener("click", ()=>{
   markWrong(currentIdx(),"",true);
 });
 $("removeBtn").addEventListener("click", removeCurrent);
+$("removeBtn").addEventListener("pointerdown", ()=>{ if (autoTimer){ clearTimeout(autoTimer); autoTimer=null; } });
 $("restoreAllBtn").addEventListener("click", restoreAll);
 $("speakBtn").addEventListener("click", ()=>{
   const word=WORDS[currentIdx()][1].split("—")[0].replace(/\([^)]*\)/g,"").replace(/\.\.\./g," ").trim();
