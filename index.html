@@ -101,6 +101,27 @@
   .wrong-item .m { color:var(--muted); }
   .wrong-item button { background:var(--card3); color:var(--text); border:none; border-radius:999px;
                        padding:6px 12px; font-size:13px; cursor:pointer; white-space:nowrap; }
+  .all-phrase { width:100%; margin-top:10px; border:none; cursor:pointer; border-radius:999px;
+                padding:13px 8px; font-size:16px; font-weight:700; background:var(--blue); color:var(--text); }
+  .all-phrase:disabled { opacity:.35; cursor:default; }
+  .all-phrase.sel { background:var(--green); color:var(--green-text); opacity:1; }
+  .entry { width:100%; display:flex; justify-content:space-between; align-items:center;
+           background:var(--card); color:var(--text); border:none; cursor:pointer;
+           border-radius:20px; padding:16px; margin-top:14px; font-size:16px; font-weight:700; }
+  .entry .chev { color:var(--muted); font-size:20px; }
+  .list-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .list-head .left { display:flex; align-items:center; gap:10px; }
+  .list-head b { font-size:20px; }
+  .list-head button { background:var(--card3); color:var(--text); border:none; border-radius:999px;
+                      padding:7px 13px; font-size:13px; cursor:pointer; white-space:nowrap; }
+  .list-head button:disabled { opacity:.4; cursor:default; }
+  .filter-types { display:flex; gap:10px; margin-top:12px; }
+  .filter-types button { flex:1; border:none; cursor:pointer; border-radius:999px; padding:11px 8px;
+                         font-size:15px; font-weight:700; background:var(--card2); color:var(--text); }
+  .filter-types button.sel { background:var(--accent); color:var(--accent-text); }
+  .list-count { color:var(--muted); font-size:14px; margin:14px 0 4px; }
+  .list-box { background:var(--card); border-radius:20px; padding:6px 16px; margin-top:8px; }
+  .list-box .empty { color:var(--muted); font-size:14px; padding:14px 0; }
   .bottom { display:flex; justify-content:space-between; align-items:center; margin-top:16px;
             color:var(--muted); font-size:14px; }
   .bottom .left { display:flex; gap:8px; align-items:center; }
@@ -142,6 +163,7 @@
         <button id="catWordBtn" type="button">单词</button>
         <button id="catPhraseBtn" type="button">短语</button>
       </div>
+      <button class="all-phrase" id="allPhraseBtn" type="button">全部短语</button>
       <div class="cat-hint" id="catHint">先点一个字母，再选单词还是短语，选完马上开始</div>
     </div>
   </div>
@@ -159,16 +181,8 @@
     <div class="feedback" id="feedback"></div>
   </div>
 
-  <div class="wrongbook">
-    <b id="wrongTitle">错词本</b>
-    <div id="wrongList"></div>
-  </div>
-
-  <div class="recycle">
-    <div class="recycle-head"><b id="recycleTitle">回收站（0）</b>
-      <button id="restoreAllBtn" type="button" disabled>全部恢复</button></div>
-    <div id="recycleList"></div>
-  </div>
+  <button class="entry" id="wrongEntry" type="button"><span id="wrongTitle">错词本（0）</span><span class="chev">›</span></button>
+  <button class="entry" id="recycleEntry" type="button"><span id="recycleTitle">回收站（0）</span><span class="chev">›</span></button>
 
   <div class="bottom">
     <span class="left">
@@ -177,6 +191,22 @@
     </span>
     <span id="bestInfo"></span>
   </div>
+</div>
+
+<div class="wrap" id="listView" style="display:none">
+  <div class="list-head">
+    <span class="left"><button id="backBtn" type="button">‹ 返回</button><b id="listTitle">错词本</b></span>
+    <button id="restoreAllBtn" type="button" style="display:none">全部恢复</button>
+  </div>
+  <div class="step">选字母</div>
+  <div class="letters" id="filterLetters"></div>
+  <div class="filter-types" id="filterTypes">
+    <button type="button" data-type="all">全部</button>
+    <button type="button" data-type="word">单词</button>
+    <button type="button" data-type="phrase">短语</button>
+  </div>
+  <div class="list-count" id="listCount"></div>
+  <div class="list-box" id="listBox"></div>
 </div>
 
 <script>
@@ -206,7 +236,11 @@ function typeOf(i){ return (i>=1750 && i<2015) ? "phrase" : "word"; }
 function initialOf(i){ const m=WORDS[i][1].match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ""; }
 function isRemoved(i){ return S.removed.includes(i); }
 function activeIndices(){ return WORDS.map((_,i)=>i).filter(i=>!isRemoved(i)); }
-function catPool(letter,type){ return WORDS.map((_,i)=>i).filter(i=>!isRemoved(i) && initialOf(i)===letter && typeOf(i)===type); }
+function catPool(letter,type){
+  if (letter==="ALL") return WORDS.map((_,i)=>i).filter(i=>!isRemoved(i) && typeOf(i)==="phrase");
+  return WORDS.map((_,i)=>i).filter(i=>!isRemoved(i) && initialOf(i)===letter && typeOf(i)===type);
+}
+function catLabel(){ return S.catLetter==="ALL" ? "全部短语" : S.catLetter+" · "+(S.catType==="phrase"?"短语":"单词"); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
 const $ = id => document.getElementById(id);
 
@@ -271,7 +305,7 @@ function render(keepInput){
     total=0; done=0; round=S.round; modeLabel="全部单词随机抽";
   } else if (S.mode==="cat"){
     total=S.catDeck.length; done=Math.min(S.catPos+1,total);
-    round=S.catRound; modeLabel="分类练习 · "+S.catLetter+" · "+(S.catType==="phrase"?"短语":"单词");
+    round=S.catRound; modeLabel="分类练习 · "+catLabel();
   } else if (S.mode==="wrong"){
     total=S.wrong.length; done=Math.min(S.wrongPos+1,total); round=1; modeLabel="只考错词";
   } else {
@@ -298,9 +332,13 @@ function renderCatPanel(){
   $("exitCatBtn").style.display = S.mode==="cat" ? "" : "none";
   $("toggleCatBtn").textContent = showCategory ? "收起 ▲"
     : (S.mode==="cat" ? "换分类 ▼" : "选字母练习 ▼");
-  $("catTitle").textContent = S.mode==="cat"
-    ? "分类练习 · "+S.catLetter+" · "+(S.catType==="phrase"?"短语":"单词")
-    : "分类练习";
+  $("catTitle").textContent = S.mode==="cat" ? "分类练习 · "+catLabel() : "分类练习";
+  const apb=$("allPhraseBtn");
+  const nPhrase=catPool("ALL","phrase").length;
+  apb.textContent="全部短语（"+nPhrase+" 个）";
+  const curAll = S.mode==="cat" && S.catLetter==="ALL";
+  apb.disabled = !nPhrase || curAll;
+  apb.classList.toggle("sel", curAll);
   document.querySelectorAll("#letters button").forEach(b=>{
     b.classList.toggle("sel", b.dataset.letter===pendingLetter);
   });
@@ -329,43 +367,77 @@ function renderCatPanel(){
 
 function renderWrongBook(){
   $("wrongTitle").textContent="错词本（"+S.wrong.length+"）";
-  const list=$("wrongList");
-  if (!S.wrong.length){
-    list.innerHTML='<div class="empty">还没有错词，继续保持 💪</div>';
+}
+let listKind="wrong";
+const listFilters={ wrong:{letter:"ALL",type:"all"}, recycle:{letter:"ALL",type:"all"} };
+function syncCounts(){
+  $("wrongTitle").textContent="错词本（"+S.wrong.length+"）";
+  $("recycleTitle").textContent="回收站（"+S.removed.length+"）";
+  $("poolInfo").textContent="词池 "+activeIndices().length+" 个词";
+  const wb=$("modeWrongBtn");
+  wb.textContent="只考错词（"+S.wrong.length+"）";
+  wb.disabled = !S.wrong.length && S.mode!=="wrong";
+  renderCatPanel();
+}
+function openList(kind){
+  listKind=kind;
+  $("listTitle").textContent = kind==="wrong" ? "错词本" : "回收站";
+  $("restoreAllBtn").style.display = kind==="recycle" ? "" : "none";
+  document.querySelector(".wrap").style.display="none";
+  $("listView").style.display="";
+  renderList();
+  window.scrollTo(0,0);
+}
+function closeList(){
+  $("listView").style.display="none";
+  document.querySelector(".wrap").style.display="";
+  syncCounts(); save();
+}
+function renderList(){
+  const f=listFilters[listKind];
+  document.querySelectorAll("#filterLetters button").forEach(b=>{
+    b.classList.toggle("sel", b.dataset.letter===f.letter);
+  });
+  document.querySelectorAll("#filterTypes button").forEach(b=>{
+    b.classList.toggle("sel", b.dataset.type===f.type);
+  });
+  const source = listKind==="wrong" ? S.wrong : S.removed;
+  const items = source.filter(i=>
+    (f.letter==="ALL" || initialOf(i)===f.letter) &&
+    (f.type==="all" || typeOf(i)===f.type));
+  $("listCount").textContent="共 "+items.length+" 个";
+  $("restoreAllBtn").disabled = !S.removed.length;
+  const box=$("listBox");
+  if (!source.length){
+    box.innerHTML='<div class="empty">'+(listKind==="wrong" ? "还没有错词，继续保持 💪" : "回收站是空的，剔除的词会放在这里")+'</div>';
     return;
   }
-  list.innerHTML = S.wrong.map(i=>{
+  if (!items.length){
+    box.innerHTML='<div class="empty">这个分类下没有词</div>';
+    return;
+  }
+  box.innerHTML = items.map(i=>{
     const w=WORDS[i];
+    const btn = listKind==="wrong"
+      ? '<button type="button" data-mastered="'+i+'">已掌握</button>'
+      : '<button type="button" data-restore="'+i+'">恢复</button>';
     return '<div class="wrong-item"><span><span class="w">'+escapeHtml(w[1])+'</span> '
-      +'<span class="m">'+escapeHtml(w[2])+'</span></span>'
-      +'<button type="button" data-mastered="'+i+'">已掌握</button></div>';
+      +'<span class="m">'+escapeHtml(w[2])+'</span></span>'+btn+'</div>';
   }).join("");
-  list.querySelectorAll("[data-mastered]").forEach(b=>{
+  box.querySelectorAll("[data-mastered]").forEach(b=>{
     b.addEventListener("click", ()=>{
       const i=+b.dataset.mastered;
       S.wrong=S.wrong.filter(x=>x!==i);
       if (S.mode==="wrong" && !S.wrong.length) S.mode="all";
-      render(true);
+      syncCounts(); renderList(); save();
     });
+  });
+  box.querySelectorAll("[data-restore]").forEach(b=>{
+    b.addEventListener("click", ()=>{ restoreWord(+b.dataset.restore,true); });
   });
 }
 function renderRecycle(){
   $("recycleTitle").textContent="回收站（"+S.removed.length+"）";
-  $("restoreAllBtn").disabled = !S.removed.length;
-  const list=$("recycleList");
-  if (!S.removed.length){
-    list.innerHTML='<div class="empty">回收站是空的，剔除的词会放在这里</div>';
-    return;
-  }
-  list.innerHTML = S.removed.map(i=>{
-    const w=WORDS[i];
-    return '<div class="wrong-item"><span><span class="w">'+escapeHtml(w[1])+'</span> '
-      +'<span class="m">'+escapeHtml(w[2])+'</span></span>'
-      +'<button type="button" data-restore="'+i+'">恢复</button></div>';
-  }).join("");
-  list.querySelectorAll("[data-restore]").forEach(b=>{
-    b.addEventListener("click", ()=>restoreWord(+b.dataset.restore));
-  });
 }
 function spliceFromDeck(deck,posKey,idx){
   const p=deck.indexOf(idx);
@@ -387,22 +459,27 @@ function removeCurrent(){
   if (S.mode==="wrong" && !S.wrong.length) S.mode="all";
   render();
 }
-function restoreWord(idx){
+function inCurrentCat(idx){
+  if (S.mode!=="cat") return false;
+  if (S.catLetter==="ALL") return typeOf(idx)==="phrase";
+  return initialOf(idx)===S.catLetter && typeOf(idx)===S.catType;
+}
+function restoreWord(idx,fromList){
   S.removed=S.removed.filter(i=>i!==idx);
   if (!S.deck.includes(idx)) S.deck.push(idx);
-  if (S.mode==="cat" && initialOf(idx)===S.catLetter && typeOf(idx)===S.catType
-      && !(S.catDeck||[]).includes(idx)) S.catDeck.push(idx);
-  render(true);
+  if (inCurrentCat(idx) && !(S.catDeck||[]).includes(idx)) S.catDeck.push(idx);
+  if (fromList){ syncCounts(); renderList(); save(); }
+  else render(true);
 }
 function restoreAll(){
   const back=[...S.removed];
   S.removed=[];
   back.forEach(idx=>{
     if (!S.deck.includes(idx)) S.deck.push(idx);
-    if (S.mode==="cat" && initialOf(idx)===S.catLetter && typeOf(idx)===S.catType
-        && !(S.catDeck||[]).includes(idx)) S.catDeck.push(idx);
+    if (inCurrentCat(idx) && !(S.catDeck||[]).includes(idx)) S.catDeck.push(idx);
   });
-  render(true);
+  if ($("listView").style.display!=="none"){ syncCounts(); renderList(); save(); }
+  else render(true);
 }
 function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
@@ -502,6 +579,14 @@ function startCat(type){
   render();
 }
 
+function startAllPhrase(){
+  const pool=catPool("ALL","phrase");
+  if (!pool.length) return;
+  S.mode="cat"; S.catLetter="ALL"; S.catType="phrase";
+  S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound=1;
+  showCategory=false;
+  render();
+}
 $("submitBtn").addEventListener("click", submit);
 $("input").addEventListener("keydown", e=>{ if(e.key==="Enter") submit(); });
 $("unknownBtn").addEventListener("click", ()=>{
@@ -539,6 +624,18 @@ document.querySelectorAll("#letters button").forEach(b=>{
 });
 $("catWordBtn").addEventListener("click", ()=>startCat("word"));
 $("catPhraseBtn").addEventListener("click", ()=>startCat("phrase"));
+$("allPhraseBtn").addEventListener("click", startAllPhrase);
+$("wrongEntry").addEventListener("click", ()=>openList("wrong"));
+$("recycleEntry").addEventListener("click", ()=>openList("recycle"));
+$("backBtn").addEventListener("click", closeList);
+$("filterLetters").innerHTML = '<button type="button" data-letter="ALL">全部</button>'
+  + "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(L=>'<button type="button" data-letter="'+L+'">'+L+'</button>').join("");
+document.querySelectorAll("#filterLetters button").forEach(b=>{
+  b.addEventListener("click", ()=>{ listFilters[listKind].letter=b.dataset.letter; renderList(); });
+});
+document.querySelectorAll("#filterTypes button").forEach(b=>{
+  b.addEventListener("click", ()=>{ listFilters[listKind].type=b.dataset.type; renderList(); });
+});
 $("resetBtn").addEventListener("click", ()=>{
   const btn=$("resetBtn");
   if (btn.dataset.armed){
