@@ -221,6 +221,9 @@ if (!S || !Array.isArray(S.deck)) {
         catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1, removed:[] };
 }
 if (!Array.isArray(S.removed)) S.removed=[];
+if (!S.catDecks) S.catDecks={};
+if (!Array.isArray(S.seenAll)) S.seenAll=[];
+if (!S.catSeen) S.catSeen={};
 if (!("catLetter" in S)) { S.catLetter=""; S.catType=""; S.catDeck=[]; S.catPos=0; }
 if (!("best" in S)) S.best = S.streak || 0;
 if (!("round" in S)) S.round = 1;
@@ -241,6 +244,41 @@ function catPool(letter,type){
   return WORDS.map((_,i)=>i).filter(i=>!isRemoved(i) && initialOf(i)===letter && typeOf(i)===type);
 }
 function catLabel(){ return S.catLetter==="ALL" ? "全部短语" : S.catLetter+" · "+(S.catType==="phrase"?"短语":"单词"); }
+function catKey(letter,type){ return letter==="ALL" ? "ALL|phrase" : letter+"|"+type; }
+function markSeen(idx){
+  if (!S.seenAll.includes(idx)) S.seenAll.push(idx);
+  if (S.mode==="cat"){
+    const k=catKey(S.catLetter,S.catType);
+    S.catSeen[k]=S.catSeen[k]||[];
+    if (!S.catSeen[k].includes(idx)) S.catSeen[k].push(idx);
+  }
+}
+function saveCatDeck(){
+  if (S.mode==="cat" && S.catLetter){
+    S.catDecks[catKey(S.catLetter,S.catType)]={deck:[...(S.catDeck||[])],pos:S.catPos,round:S.catRound};
+  }
+}
+function loadCat(letter,type){
+  saveCatDeck();
+  const pool=catPool(letter,type);
+  const k=catKey(letter,type);
+  const saved=S.catDecks[k];
+  S.mode="cat"; S.catLetter=letter; S.catType=type;
+  if (saved && Array.isArray(saved.deck) && saved.deck.length){
+    S.catDeck=saved.deck.filter(i=>pool.includes(i));
+    S.catPos=Math.min(saved.pos||0,S.catDeck.length);
+    S.catRound=saved.round||1;
+    const seen=S.catSeen[k]||[];
+    pool.forEach(i=>{ if (!S.catDeck.includes(i) && !seen.includes(i)) S.catDeck.push(i); });
+    if (S.catPos>=S.catDeck.length){
+      S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound++; S.catSeen[k]=[];
+    }
+  } else {
+    S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound=1; S.catSeen[k]=[];
+  }
+  showCategory=false;
+  render();
+}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
 const $ = id => document.getElementById(id);
 
@@ -254,7 +292,7 @@ function currentIdx(){
     else {
       S.catDeck=(S.catDeck||[]).filter(i=>pool.includes(i));
       if (!S.catDeck.length){ S.catDeck=shuffle([...pool]); S.catPos=0; }
-      if (S.catPos>=S.catDeck.length){ S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound++; }
+      if (S.catPos>=S.catDeck.length){ S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound++; S.catSeen[catKey(S.catLetter,S.catType)]=[]; }
       return S.catDeck[S.catPos];
     }
   }
@@ -270,7 +308,7 @@ function currentIdx(){
     }
   }
   if (!S.deck.length){ S.deck=shuffle([...active]); S.pos=0; }
-  if (S.pos>=S.deck.length){ S.deck=shuffle([...active]); S.pos=0; S.round++; }
+  if (S.pos>=S.deck.length){ S.deck=shuffle([...active]); S.pos=0; S.round++; S.seenAll=[]; }
   return S.deck[S.pos];
 }
 
@@ -450,6 +488,7 @@ function removeCurrent(){
   if (autoTimer){ clearTimeout(autoTimer); autoTimer=null; }
   const idx=currentIdx();
   if (idx<0) return;
+  markSeen(idx);
   if (!S.removed.includes(idx)) S.removed.push(idx);
   S.wrong=S.wrong.filter(i=>i!==idx);
   spliceFromDeck(S.deck,"pos",idx);
@@ -466,8 +505,9 @@ function inCurrentCat(idx){
 }
 function restoreWord(idx,fromList){
   S.removed=S.removed.filter(i=>i!==idx);
-  if (!S.deck.includes(idx)) S.deck.push(idx);
-  if (inCurrentCat(idx) && !(S.catDeck||[]).includes(idx)) S.catDeck.push(idx);
+  if (!S.deck.includes(idx) && !S.seenAll.includes(idx)) S.deck.push(idx);
+  if (inCurrentCat(idx) && !(S.catDeck||[]).includes(idx)
+      && !(S.catSeen[catKey(S.catLetter,S.catType)]||[]).includes(idx)) S.catDeck.push(idx);
   if (fromList){ syncCounts(); renderList(); save(); }
   else render(true);
 }
@@ -475,8 +515,9 @@ function restoreAll(){
   const back=[...S.removed];
   S.removed=[];
   back.forEach(idx=>{
-    if (!S.deck.includes(idx)) S.deck.push(idx);
-    if (inCurrentCat(idx) && !(S.catDeck||[]).includes(idx)) S.catDeck.push(idx);
+    if (!S.deck.includes(idx) && !S.seenAll.includes(idx)) S.deck.push(idx);
+    if (inCurrentCat(idx) && !(S.catDeck||[]).includes(idx)
+        && !(S.catSeen[catKey(S.catLetter,S.catType)]||[]).includes(idx)) S.catDeck.push(idx);
   });
   if ($("listView").style.display!=="none"){ syncCounts(); renderList(); save(); }
   else render(true);
@@ -504,6 +545,7 @@ function isCorrect(idx,answer){
 
 let wrongAdvanceSkip=false;
 function markCorrect(idx,viaOverride,alreadyCounted){
+  markSeen(idx);
   if (!alreadyCounted) S.answered++;
   S.correct++; S.streak++;
   if (S.mode==="wrong" && S.wrongDeck[S.wrongPos]===idx) wrongAdvanceSkip=true;
@@ -524,8 +566,13 @@ function markCorrect(idx,viaOverride,alreadyCounted){
   autoTimer=setTimeout(advance,700);
 }
 function markWrong(idx,answer,unknown){
+  markSeen(idx);
   S.answered++; S.streak=0;
-  if (!S.wrong.includes(idx)) S.wrong.push(idx);
+  if (!S.wrong.includes(idx)){
+    S.wrong.push(idx);
+    if (S.mode!=="wrong" && Array.isArray(S.wrongDeck) && S.wrongDeck.length && !S.wrongDeck.includes(idx))
+      S.wrongDeck.push(idx);
+  }
   $("input").disabled=true;
   $("submitBtn").disabled=true;
   $("unknownBtn").style.display="none";
@@ -571,21 +618,13 @@ function submit(){
 }
 function startCat(type){
   if (!pendingLetter) return;
-  const pool=catPool(pendingLetter,type);
-  if (!pool.length) return;
-  S.mode="cat"; S.catLetter=pendingLetter; S.catType=type;
-  S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound=1;
-  showCategory=false;
-  render();
+  if (!catPool(pendingLetter,type).length) return;
+  loadCat(pendingLetter,type);
 }
 
 function startAllPhrase(){
-  const pool=catPool("ALL","phrase");
-  if (!pool.length) return;
-  S.mode="cat"; S.catLetter="ALL"; S.catType="phrase";
-  S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound=1;
-  showCategory=false;
-  render();
+  if (!catPool("ALL","phrase").length) return;
+  loadCat("ALL","phrase");
 }
 $("submitBtn").addEventListener("click", submit);
 $("input").addEventListener("keydown", e=>{ if(e.key==="Enter") submit(); });
@@ -604,17 +643,23 @@ $("speakBtn").addEventListener("click", ()=>{
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
 });
-$("modeAllBtn").addEventListener("click", ()=>{ S.mode="all"; render(); });
+$("modeAllBtn").addEventListener("click", ()=>{ saveCatDeck(); S.mode="all"; render(); });
 $("modeWrongBtn").addEventListener("click", ()=>{
   if (!S.wrong.length) return;
-  S.mode="wrong"; S.wrongDeck=shuffle([...S.wrong]); S.wrongPos=0; render();
+  saveCatDeck();
+  S.mode="wrong";
+  S.wrongDeck=(S.wrongDeck||[]).filter(i=>S.wrong.includes(i));
+  if (!S.wrongDeck.length || S.wrongPos>=S.wrongDeck.length){
+    S.wrongDeck=shuffle([...S.wrong]); S.wrongPos=0;
+  }
+  render();
 });
 $("toggleCatBtn").addEventListener("click", ()=>{
   showCategory=!showCategory;
   if (showCategory && S.mode==="cat") pendingLetter=S.catLetter;
   renderCatPanel();
 });
-$("exitCatBtn").addEventListener("click", ()=>{ S.mode="all"; render(); });
+$("exitCatBtn").addEventListener("click", ()=>{ saveCatDeck(); S.mode="all"; render(); });
 $("letters").innerHTML = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(L=>{
   const empty = !catPool(L,"word").length && !catPool(L,"phrase").length;
   return '<button type="button" data-letter="'+L+'"'+(empty?' disabled':'')+'>'+L+'</button>';
@@ -643,7 +688,7 @@ $("resetBtn").addEventListener("click", ()=>{
     const keepRemoved=S.removed;
     S={ deck:shuffle(WORDS.map((_,i)=>i).filter(i=>!keepRemoved.includes(i))), pos:0, answered:0, correct:0, streak:0, best:0, round:1,
         wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0,
-        catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1, removed:keepRemoved };
+        catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1, removed:keepRemoved, catDecks:{}, seenAll:[], catSeen:{} };
     pendingLetter=""; showCategory=true;
     btn.textContent="重置进度"; btn.className=""; delete btn.dataset.armed;
     $("resetCancelBtn").style.display="none";
