@@ -85,9 +85,15 @@
   .feedback .row button { flex:1; border:none; cursor:pointer; border-radius:999px; padding:12px 8px;
                           font-size:15px; font-weight:700; background:var(--blue); color:var(--text); }
   .feedback .row button.next { background:var(--accent); color:var(--accent-text); }
-  .wrongbook { background:var(--card); border-radius:20px; padding:14px 16px; margin-top:14px; }
-  .wrongbook b { font-size:16px; }
-  .wrongbook .empty { color:var(--muted); font-size:14px; margin-top:8px; }
+  .remove-btn { width:100%; margin-top:10px; border:none; cursor:pointer; border-radius:999px;
+                padding:11px; font-size:15px; background:none; color:var(--muted); }
+  .wrongbook, .recycle { background:var(--card); border-radius:20px; padding:14px 16px; margin-top:14px; }
+  .wrongbook b, .recycle b { font-size:16px; }
+  .wrongbook .empty, .recycle .empty { color:var(--muted); font-size:14px; margin-top:8px; }
+  .recycle-head { display:flex; justify-content:space-between; align-items:center; }
+  .recycle-head button { background:var(--card3); color:var(--text); border:none; border-radius:999px;
+                         padding:6px 12px; font-size:13px; cursor:pointer; }
+  .recycle-head button:disabled { opacity:.4; cursor:default; }
   .wrong-item { display:flex; justify-content:space-between; align-items:center; gap:10px;
                 padding:10px 0; border-top:1px solid var(--card2); font-size:15px; }
   .wrong-item:first-of-type { border-top:none; margin-top:6px; }
@@ -149,12 +155,19 @@
            autocapitalize="off" autocorrect="off" enterkeyhint="done">
     <button class="submit" id="submitBtn" type="button">提交，判对错</button>
     <button class="unknown" id="unknownBtn" type="button">不知道，看答案</button>
+    <button class="remove-btn" id="removeBtn" type="button">剔除这个词</button>
     <div class="feedback" id="feedback"></div>
   </div>
 
   <div class="wrongbook">
     <b id="wrongTitle">错词本</b>
     <div id="wrongList"></div>
+  </div>
+
+  <div class="recycle">
+    <div class="recycle-head"><b id="recycleTitle">回收站（0）</b>
+      <button id="restoreAllBtn" type="button" disabled>全部恢复</button></div>
+    <div id="recycleList"></div>
   </div>
 
   <div class="bottom">
@@ -172,11 +185,12 @@ const KEY = "jensoo-vocab-v1";
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 let S = null;
 try { S = JSON.parse(localStorage.getItem(KEY) || "null"); } catch(e) {}
-if (!S || !Array.isArray(S.deck) || S.deck.length !== WORDS.length) {
+if (!S || !Array.isArray(S.deck)) {
   S = { deck: shuffle(WORDS.map((_,i)=>i)), pos:0, answered:0, correct:0, streak:0, best:0, round:1,
         wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0,
-        catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1 };
+        catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1, removed:[] };
 }
+if (!Array.isArray(S.removed)) S.removed=[];
 if (!("catLetter" in S)) { S.catLetter=""; S.catType=""; S.catDeck=[]; S.catPos=0; }
 if (!("best" in S)) S.best = S.streak || 0;
 if (!("round" in S)) S.round = 1;
@@ -188,21 +202,28 @@ let resetArmTimer = null;
 // 词池顺序：0-1749 单词(ability-zoom)，1750-2014 短语，2015-2102 不规则动词(算单词)
 function typeOf(i){ return (i>=1750 && i<2015) ? "phrase" : "word"; }
 function initialOf(i){ const m=WORDS[i][1].match(/[A-Za-z]/); return m ? m[0].toUpperCase() : ""; }
-function catPool(letter,type){ return WORDS.map((_,i)=>i).filter(i=>initialOf(i)===letter && typeOf(i)===type); }
+function isRemoved(i){ return S.removed.includes(i); }
+function activeIndices(){ return WORDS.map((_,i)=>i).filter(i=>!isRemoved(i)); }
+function catPool(letter,type){ return WORDS.map((_,i)=>i).filter(i=>!isRemoved(i) && initialOf(i)===letter && typeOf(i)===type); }
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
 const $ = id => document.getElementById(id);
 
 function currentIdx(){
+  const active=activeIndices();
+  if (!active.length) return -1;
+  S.deck=(S.deck||[]).filter(i=>!isRemoved(i));
   if (S.mode==="cat"){
     const pool=catPool(S.catLetter,S.catType);
     if (!pool.length){ S.mode="all"; }
     else {
-      if (!Array.isArray(S.catDeck) || S.catDeck.length!==pool.length){ S.catDeck=shuffle([...pool]); S.catPos=0; }
+      S.catDeck=(S.catDeck||[]).filter(i=>pool.includes(i));
+      if (!S.catDeck.length){ S.catDeck=shuffle([...pool]); S.catPos=0; }
       if (S.catPos>=S.catDeck.length){ S.catDeck=shuffle([...pool]); S.catPos=0; S.catRound++; }
       return S.catDeck[S.catPos];
     }
   }
   if (S.mode==="wrong"){
+    S.wrong=S.wrong.filter(i=>!isRemoved(i));
     S.wrongDeck = (S.wrongDeck||[]).filter(i=>S.wrong.includes(i));
     if (!S.wrong.length){ S.mode="all"; }
     else {
@@ -212,20 +233,27 @@ function currentIdx(){
       return S.wrongDeck[S.wrongPos];
     }
   }
-  if (S.pos>=S.deck.length){ S.deck=shuffle(WORDS.map((_,i)=>i)); S.pos=0; S.round++; }
+  if (!S.deck.length){ S.deck=shuffle([...active]); S.pos=0; }
+  if (S.pos>=S.deck.length){ S.deck=shuffle([...active]); S.pos=0; S.round++; }
   return S.deck[S.pos];
 }
 
-function render(){
+function render(keepInput){
   locked=false;
   const idx=currentIdx();
-  const [page,word,meaning]=WORDS[idx];
+  const emptyPool = idx<0;
+  const [page,word,meaning]= emptyPool ? [0,"词池空啦",""] : WORDS[idx];
   $("word").textContent=word;
-  $("pageInfo").textContent="词汇表第 "+page+" 页";
-  $("input").value=""; $("input").disabled=false;
+  $("pageInfo").textContent= emptyPool ? "词都剔除啦" : "词汇表第 "+page+" 页";
+  if (!keepInput) $("input").value="";
+  $("input").disabled=emptyPool;
   $("banner").className="banner";
-  const sb=$("submitBtn"); sb.textContent="提交，判对错"; sb.className="submit"; sb.disabled=false;
-  $("unknownBtn").style.display="";
+  const sb=$("submitBtn");
+  sb.textContent= emptyPool ? "去回收站恢复几个词吧" : "提交，判对错";
+  sb.className="submit"; sb.disabled=emptyPool;
+  $("unknownBtn").style.display= emptyPool ? "none" : "";
+  $("removeBtn").style.display= emptyPool ? "none" : "";
+  $("speakBtn").style.display= emptyPool ? "none" : "";
   $("feedback").className="feedback"; $("feedback").innerHTML="";
   $("stAnswered").textContent=S.answered;
   $("stCorrect").textContent=S.correct;
@@ -235,15 +263,17 @@ function render(){
     : S.streak>=5 ? "🔥 连对 "+S.streak+" 个，状态超好！"
     : S.streak>=3 ? "✨ 连对 "+S.streak+" 个，继续加油！" : "";
   $("bestInfo").textContent="最高连对 "+(S.best||0);
-  $("poolInfo").textContent="词池 "+WORDS.length+" 个词";
+  $("poolInfo").textContent="词池 "+activeIndices().length+" 个词";
   let total,done,round,modeLabel;
-  if (S.mode==="cat"){
-    total=catPool(S.catLetter,S.catType).length; done=Math.min(S.catPos+1,total);
+  if (emptyPool){
+    total=0; done=0; round=S.round; modeLabel="全部单词随机抽";
+  } else if (S.mode==="cat"){
+    total=S.catDeck.length; done=Math.min(S.catPos+1,total);
     round=S.catRound; modeLabel="分类练习 · "+S.catLetter+" · "+(S.catType==="phrase"?"短语":"单词");
   } else if (S.mode==="wrong"){
     total=S.wrong.length; done=Math.min(S.wrongPos+1,total); round=1; modeLabel="只考错词";
   } else {
-    total=WORDS.length; done=S.pos+1; round=S.round; modeLabel="全部单词随机抽";
+    total=S.deck.length; done=S.pos+1; round=S.round; modeLabel="全部单词随机抽";
   }
   $("modeInfo").textContent=modeLabel;
   $("roundInfo").textContent="第 "+round+" 轮";
@@ -256,8 +286,9 @@ function render(){
   wb.disabled = !S.wrong.length && S.mode!=="wrong";
   renderCatPanel();
   renderWrongBook();
+  renderRecycle();
   save();
-  $("input").focus({preventScroll:true});
+  if (!emptyPool) $("input").focus({preventScroll:true});
 }
 
 function renderCatPanel(){
@@ -312,9 +343,61 @@ function renderWrongBook(){
       const i=+b.dataset.mastered;
       S.wrong=S.wrong.filter(x=>x!==i);
       if (S.mode==="wrong" && !S.wrong.length) S.mode="all";
-      render();
+      render(true);
     });
   });
+}
+function renderRecycle(){
+  $("recycleTitle").textContent="回收站（"+S.removed.length+"）";
+  $("restoreAllBtn").disabled = !S.removed.length;
+  const list=$("recycleList");
+  if (!S.removed.length){
+    list.innerHTML='<div class="empty">回收站是空的，剔除的词会放在这里</div>';
+    return;
+  }
+  list.innerHTML = S.removed.map(i=>{
+    const w=WORDS[i];
+    return '<div class="wrong-item"><span><span class="w">'+escapeHtml(w[1])+'</span> '
+      +'<span class="m">'+escapeHtml(w[2])+'</span></span>'
+      +'<button type="button" data-restore="'+i+'">恢复</button></div>';
+  }).join("");
+  list.querySelectorAll("[data-restore]").forEach(b=>{
+    b.addEventListener("click", ()=>restoreWord(+b.dataset.restore));
+  });
+}
+function spliceFromDeck(deck,posKey,idx){
+  const p=deck.indexOf(idx);
+  if (p>=0){ deck.splice(p,1); if (p<S[posKey]) S[posKey]--; }
+}
+function removeCurrent(){
+  if (locked) return;
+  const idx=currentIdx();
+  if (idx<0) return;
+  if (!S.removed.includes(idx)) S.removed.push(idx);
+  S.wrong=S.wrong.filter(i=>i!==idx);
+  spliceFromDeck(S.deck,"pos",idx);
+  spliceFromDeck(S.catDeck||[],"catPos",idx);
+  spliceFromDeck(S.wrongDeck||[],"wrongPos",idx);
+  if (S.mode==="cat" && !catPool(S.catLetter,S.catType).length) S.mode="all";
+  if (S.mode==="wrong" && !S.wrong.length) S.mode="all";
+  render();
+}
+function restoreWord(idx){
+  S.removed=S.removed.filter(i=>i!==idx);
+  if (!S.deck.includes(idx)) S.deck.push(idx);
+  if (S.mode==="cat" && initialOf(idx)===S.catLetter && typeOf(idx)===S.catType
+      && !(S.catDeck||[]).includes(idx)) S.catDeck.push(idx);
+  render(true);
+}
+function restoreAll(){
+  const back=[...S.removed];
+  S.removed=[];
+  back.forEach(idx=>{
+    if (!S.deck.includes(idx)) S.deck.push(idx);
+    if (S.mode==="cat" && initialOf(idx)===S.catLetter && typeOf(idx)===S.catType
+        && !(S.catDeck||[]).includes(idx)) S.catDeck.push(idx);
+  });
+  render(true);
 }
 function escapeHtml(s){ return s.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
@@ -350,6 +433,7 @@ function markCorrect(idx,viaOverride,alreadyCounted){
   sb.textContent=WORDS[idx][2];
   sb.className="submit def"; sb.disabled=true;
   $("unknownBtn").style.display="none";
+  $("removeBtn").style.display="none";
   $("input").disabled=true;
   $("stAnswered").textContent=S.answered;
   $("stCorrect").textContent=S.correct;
@@ -364,6 +448,7 @@ function markWrong(idx,answer,unknown){
   $("input").disabled=true;
   $("submitBtn").disabled=true;
   $("unknownBtn").style.display="none";
+  $("removeBtn").style.display="none";
   const fb=$("feedback");
   fb.innerHTML =
     (unknown ? "" : "<div>你答的："+escapeHtml(answer)+"</div>")
@@ -420,6 +505,8 @@ $("unknownBtn").addEventListener("click", ()=>{
   if (locked) return; locked=true;
   markWrong(currentIdx(),"",true);
 });
+$("removeBtn").addEventListener("click", removeCurrent);
+$("restoreAllBtn").addEventListener("click", restoreAll);
 $("speakBtn").addEventListener("click", ()=>{
   const word=WORDS[currentIdx()][1].split("—")[0].replace(/\([^)]*\)/g,"").replace(/\.\.\./g," ").trim();
   try{
@@ -452,9 +539,10 @@ $("resetBtn").addEventListener("click", ()=>{
   const btn=$("resetBtn");
   if (btn.dataset.armed){
     clearTimeout(resetArmTimer);
-    S={ deck:shuffle(WORDS.map((_,i)=>i)), pos:0, answered:0, correct:0, streak:0, best:0, round:1,
+    const keepRemoved=S.removed;
+    S={ deck:shuffle(WORDS.map((_,i)=>i).filter(i=>!keepRemoved.includes(i))), pos:0, answered:0, correct:0, streak:0, best:0, round:1,
         wrong:[], accepted:{}, mode:"all", wrongDeck:[], wrongPos:0,
-        catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1 };
+        catLetter:"", catType:"", catDeck:[], catPos:0, catRound:1, removed:keepRemoved };
     pendingLetter=""; showCategory=true;
     btn.textContent="重置进度"; btn.className=""; delete btn.dataset.armed;
     $("resetCancelBtn").style.display="none";
